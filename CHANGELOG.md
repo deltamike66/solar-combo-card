@@ -2,6 +2,13 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.16.4
+
+**Il totale FV viene dall'inverter e si tocca.** Il riquadro «FV» sotto le due stringhe mostra la potenza FV totale letta dall'inverter (nuova chiave `pv_power`, predefinita `sensor.solar_combo_smg_ii_pv1_2_power`) e, toccato, apre la sua finestra dei dettagli con il grafico.
+
+- Perché aggiornare: prima il totale era solo la somma calcolata dalla card e non apriva nulla; ora corrisponde a un'entità vera, con la sua cronologia.
+- Se l'entità non c'è (o scrivi `pv_power: null`), il totale resta la somma di PV1 e PV2 come prima: nessuna configurazione da cambiare.
+
 ## 0.16.3
 
 **Nei valori composti ogni grandezza si tocca da sola e apre la sua entità.** Toccando «312 V» in «312 V · 6,9 A» si apre la tensione, toccando «6,9 A» la corrente; lo stesso per le celle (minima, massima, Δ), gli stati del R4850G2, le temperature e il bilanciamento della BMS Card, la riga di Avvio, Stop, R4850G2 e carica completa del pannello, e gli allarmi dell'inverter (fault e warning separati). I separatori e le parole fisse non si toccano e il testo non cambia.

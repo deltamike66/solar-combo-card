@@ -1,5 +1,5 @@
-/* Solar Combo Card 0.16.3 - https://github.com/deltamike66/solar-combo-card - MIT */
-const VERSION = "0.16.3";
+/* Solar Combo Card 0.16.4 - https://github.com/deltamike66/solar-combo-card - MIT */
+const VERSION = "0.16.4";
 
 const ENTITA = {
   pv1_power: "sensor.{p}_{inv}_pv1_power",
@@ -8,6 +8,7 @@ const ENTITA = {
   pv2_power: "sensor.{p}_{inv}_pv2_power",
   pv2_voltage: "sensor.{p}_{inv}_pv2_voltage",
   pv2_current: "sensor.{p}_{inv}_pv2_current",
+  pv_power: "sensor.{p}_{inv}_pv1_2_power",
   inverter_mode: "sensor.{p}_{inv}_operation_mode",
   inverter_temp: "sensor.{p}_{inv}_temperature",
   room_temp: "sensor.{p}_temperatura_locale_inverter",
@@ -215,7 +216,7 @@ const CLIC = {
 };
 
 const DETTAGLI = {
-  pv1: "pv1_power", pv2: "pv2_power",
+  pv1: "pv1_power", pv2: "pv2_power", fv_tot: "pv_power",
   inv_modo: "inverter_mode", inv_temp: "inverter_temp", locale_temp: "room_temp",
   casa: "load_power", casa_sub: "load_voltage",
   inv_batt: "inverter_battery_power",
@@ -599,7 +600,8 @@ class SolarComboCard extends SccBase {
       this._nodo(n, "attivo", p >= this._soglia);
       if (Number.isFinite(p)) { pvTot += p; pvLetti++; }
     }
-    const fvTot = pvLetti ? pvTot : NaN;
+    const pvInv = this._num("pv_power");
+    const fvTot = Number.isFinite(pvInv) ? pvInv : pvLetti ? pvTot : NaN;
     this._testo("fv_tot", `FV ${this._potenza(fvTot)}`);
     this._flusso("fv", fvTot);
     this.shadowRoot.querySelector(".fv-totale").classList.toggle("attivo", fvTot >= this._soglia);
@@ -643,7 +645,7 @@ class SolarComboCard extends SccBase {
     this._flusso("batteria", pInvBatt);
 
     const consuma = casa >= this._soglia;
-    this._nodo("casa", "da-solare", consuma && pvTot >= this._soglia);
+    this._nodo("casa", "da-solare", consuma && fvTot >= this._soglia);
     const daBatteria = consuma && pInvBatt <= -this._soglia;
     this._nodo("casa", "da-batteria", daBatteria);
     this._nodo("casa", "da-rete", (daBatteria && this._caricaDaRete(pR48)) || (consuma && pInvRete >= this._soglia));
@@ -789,7 +791,8 @@ class SolarComboGenericCard extends SolarComboCard {
   _invBatteria(pBatt, pCar) {
     if (this._caricaAttiva && !Number.isFinite(pCar)) {
       const stringhe = ["pv1_power", "pv2_power"].map((k) => this._num(k)).filter(Number.isFinite);
-      const fv = stringhe.length ? stringhe.reduce((a, b) => a + b, 0) : NaN;
+      const pvInv = this._num("pv_power");
+      const fv = Number.isFinite(pvInv) ? pvInv : stringhe.length ? stringhe.reduce((a, b) => a + b, 0) : NaN;
       const casa = this._num("load_power");
       return Number.isFinite(fv) && Number.isFinite(casa) ? fv - casa : NaN;
     }

@@ -141,6 +141,7 @@ Gli entity_id predefiniti sono quelli che Home Assistant crea per il dispositivo
 |---|---|
 | `pv1_power`, `pv1_voltage`, `pv1_current` | `sensor.{p}_{inv}_pv1_power`, `_voltage`, `_current` |
 | `pv2_power`, `pv2_voltage`, `pv2_current` | `sensor.{p}_{inv}_pv2_power`, `_voltage`, `_current` |
+| `pv_power` | `sensor.{p}_{inv}_pv1_2_power` (potenza FV totale dell'inverter) |
 | `inverter_mode` | `sensor.{p}_{inv}_operation_mode` |
 | `inverter_temp` | `sensor.{p}_{inv}_temperature` |
 | `room_temp` | `sensor.{p}_temperatura_locale_inverter` (sonda DS18B20 del locale) |
@@ -283,7 +284,7 @@ Le tre card leggono semplicemente degli stati di Home Assistant: non importa da 
    |---|---|
    | `battery_power` (Solar Combo / Generic), `power` e `current` (BMS Card) | la batteria **si carica** (negativo in scarica) |
    | `inverter_battery_power` | l'energia va **dall'inverter alla batteria** |
-   | `load_power`, `pv1_power`, `pv2_power`, `grid_power`, `inverter_grid_power`, `charger_power` | sempre positivo nel verso normale (dalla sorgente verso il carico) |
+   | `load_power`, `pv1_power`, `pv2_power`, `pv_power`, `grid_power`, `inverter_grid_power`, `charger_power` | sempre positivo nel verso normale (dalla sorgente verso il carico) |
 
    Se la tua batteria è negativa in carica, inverti il segno con un template.
 
@@ -299,6 +300,7 @@ Per uno schema che funziona bastano le chiavi **indispensabili**; le altre aggiu
 |---|---|---|---|
 | `pv1_power`, `pv2_power` | sensor | W | **indispensabili** (con una sola stringa, `pv2_power: null`: PV2 mostra «—») |
 | `pv1_voltage`, `pv1_current`, `pv2_voltage`, `pv2_current` | sensor | V, A | testo sotto ogni stringa |
+| `pv_power` | sensor | W | totale FV nel riquadro sotto le stringhe; se manca (o `null`) il totale è la somma di `pv1_power` e `pv2_power` |
 | `load_power` | sensor | W | **indispensabile**: potenza erogata in casa dall'inverter |
 | `load_voltage` | sensor | V | tensione d'uscita |
 | `battery_power` | sensor | W | **indispensabile**, positiva in carica |
