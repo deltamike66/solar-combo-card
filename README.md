@@ -53,7 +53,7 @@ La velocità si regola con due opzioni. Un ciclo dell'animazione dura 1,5 s / (1
 | 3000 W | 0,25 s (massimo) | 0,50 s |
 | 6000 W | 0,25 s | 0,30 s |
 
-Sul R4850G2 c'è lo stato: STANDBY o ACCESO, più AUTO o MANUALE a seconda di *Gestione automatica carica*.
+Sul R4850G2 c'è lo stato: STANDBY o ACCESO, più AUTO o MANUALE a seconda di *Gestione automatica carica* («—» se il suo stato non è disponibile).
 
 Sotto lo schema c'è la fascia **Oggi** con l'energia del giorno, in kWh, azzerata a mezzanotte:
 

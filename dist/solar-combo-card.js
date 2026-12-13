@@ -1,5 +1,5 @@
-/* Solar Combo Card 0.17.0 - https://github.com/deltamike66/solar-combo-card - MIT */
-const VERSION = "0.17.0";
+/* Solar Combo Card 0.17.1 - https://github.com/deltamike66/solar-combo-card - MIT */
+const VERSION = "0.17.1";
 
 const ENTITA = {
   pv1_power: "sensor.{p}_{inv}_pv1_power",
@@ -264,6 +264,11 @@ class SccBase extends HTMLElement {
     return Number.isFinite(v) ? v : NaN;
   }
 
+  _acceso(k) {
+    const s = this._stato(k);
+    return s && s.state === "on" ? true : s && s.state === "off" ? false : null;
+  }
+
   _fmt(v, dec = 0) {
     if (!Number.isFinite(v)) return "—";
     const lingua = (this._hass && this._hass.locale && this._hass.locale.language) || "it";
@@ -482,9 +487,9 @@ class SolarComboCard extends SccBase {
     const vR48 = this._num("charger_voltage"), iR48 = this._num("charger_current");
     if (!(pR48 > 0) && Number.isFinite(vR48) && Number.isFinite(iR48) && vR48 * iR48 > 0) pR48 = vR48 * iR48;
     const standby = this._stato("charger_standby");
-    const auto = this._stato("charge_auto");
+    const auto = this._acceso("charge_auto");
     const statoR48 = standby && standby.state === "on" ? "STANDBY" : standby && standby.state === "off" ? "ACCESO" : "—";
-    const modoR48 = auto ? (auto.state === "on" ? "AUTO" : "MANUALE") : "";
+    const modoR48 = !this._stato("charge_auto") ? "" : auto === null ? "—" : auto ? "AUTO" : "MANUALE";
     this._testoParti("r48_stato", modoR48
       ? [[statoR48, "charger_standby"], " · ", [modoR48, "charge_auto"]]
       : [[statoR48, "charger_standby"]]);
@@ -560,11 +565,10 @@ class SolarComboCard extends SccBase {
   }
 
   _aggiornaCarica(cmin) {
-    const auto = this._stato("charge_auto");
+    const auto = this._acceso("charge_auto");
     const badge = this.shadowRoot.querySelector(".badge");
-    const attiva = auto && auto.state === "on";
-    badge.classList.toggle("spenta", !attiva);
-    this._testo("auto", auto ? (attiva ? "ATTIVA" : "DISATTIVATA") : "—");
+    badge.classList.toggle("spenta", !auto);
+    this._testo("auto", auto === null ? "—" : auto ? "ATTIVA" : "DISATTIVATA");
     const stato = this._stato("charge_state");
     this._testo("c_stato", stato ? stato.state : "—");
     const n = (k, dec) => this._fmt(this._num(k), dec);
@@ -1577,10 +1581,10 @@ class SolarComboR4850Card extends SccBase {
     for (const c of ["muto", "standby", "in-carica", "acceso"]) schermo.classList.toggle(c, c === stato);
     this._testo("stato", { muto: "NON RISPONDE", standby: "STANDBY", "in-carica": "IN CARICA", acceso: "ACCESO" }[stato]);
 
-    const auto = this._stato("charge_auto");
-    const manuale = !auto || auto.state !== "on";
-    this._testo("auto", manuale ? "MANUALE" : "AUTO");
-    r.querySelector('[data-t="auto"]').classList.toggle("manuale", manuale);
+    const auto = this._acceso("charge_auto");
+    this._testo("auto", auto === null ? "—" : auto ? "AUTO" : "MANUALE");
+    r.querySelector('[data-t="auto"]').classList.toggle("manuale", auto === false);
+    r.querySelector('[data-t="auto"]').classList.toggle("ignota", auto === null);
 
     const tIn = this._num("temp_in"), tOut = this._num("temp_out");
     const tLim = this._num("temp_limit");
@@ -1703,6 +1707,7 @@ const R48_STILE = `
   .muto .stato { color: var(--r48-rosso); }
   .auto { color: var(--r48-azzurro); }
   .auto.manuale { color: var(--r48-arancio); }
+  .auto.ignota { color: var(--r48-grigio); }
   @keyframes r48-led { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 
   .scena { margin: 4px 0 8px; }

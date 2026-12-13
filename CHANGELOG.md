@@ -2,6 +2,12 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.17.1
+
+**«DISATTIVATA» e «MANUALE» compaiono solo se la gestione automatica è davvero spenta.** Quando lo stato di *Gestione automatica carica* non si conosce (entità non disponibile o sconosciuta) ora la card scrive «—», nel pannello della carica, sotto il R4850G2 e nella R4850 Card.
+
+- Perché aggiornare: prima, con la centralina scollegata o l'entità non disponibile, la card diceva DISATTIVATA o MANUALE anche se la gestione automatica poteva essere attiva e avviare la carica da sola.
+
 ## 0.17.0
 
 **Nuova card: Solar Combo R4850 Card** (`type: custom:solar-combo-r4850-card`), dedicata al caricabatterie Huawei R4850G2, nello stile scuro della BMS Card. Mostra il modulo in sezione con la ventola che gira e l'aria che lo attraversa (azzurra in ingresso, dal colore della temperatura in uscita), il flusso rete → rendimento → batteria con le perdite, le barre della corrente d'uscita (con il limite impostato) e dell'aria in uscita (con la soglia di riduzione), le impostazioni e gli avvisi. Ogni valore si tocca e apre i dettagli della sua entità; la card non manda nessun comando.
