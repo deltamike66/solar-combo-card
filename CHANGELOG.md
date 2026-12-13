@@ -2,6 +2,14 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.17.0
+
+**Nuova card: Solar Combo R4850 Card** (`type: custom:solar-combo-r4850-card`), dedicata al caricabatterie Huawei R4850G2, nello stile scuro della BMS Card. Mostra il modulo in sezione con la ventola che gira e l'aria che lo attraversa (azzurra in ingresso, dal colore della temperatura in uscita), il flusso rete → rendimento → batteria con le perdite, le barre della corrente d'uscita (con il limite impostato) e dell'aria in uscita (con la soglia di riduzione), le impostazioni e gli avvisi. Ogni valore si tocca e apre i dettagli della sua entità; la card non manda nessun comando.
+
+- Perché aggiornare: se vuoi la nuova card. Le altre tre non cambiano e non serve toccare la configurazione: la nuova card compare fra le card personalizzate del selettore.
+- **La ventola mostra solo la modalità** (MASSIMA o AUTOMATICA), non i giri né una percentuale: il R4850G2 non li comunica (il registro 0x0187 non è supportato da questo modello) e la card non inventa numeri. I giri compaiono solo se indichi sotto `entities` un tuo sensore in giri/min come `fan_speed`. La velocità delle pale e dell'aria è solo indicativa: segue la modalità (o i giri, se configurati) e in standby si ferma.
+- Con il R4850G2 che non risponde (stato assente o non disponibile, oppure nessun messaggio sul CAN da più di 30 s) lo stato diventa NON RISPONDE, i valori vecchi si attenuano e le animazioni si fermano.
+
 ## 0.16.4
 
 **Il totale FV viene dall'inverter e si tocca.** Il riquadro «FV» sotto le due stringhe mostra la potenza FV totale letta dall'inverter (nuova chiave `pv_power`, predefinita `sensor.solar_combo_smg_ii_pv1_2_power`) e, toccato, apre la sua finestra dei dettagli con il grafico.

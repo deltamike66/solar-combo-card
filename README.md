@@ -13,7 +13,7 @@ Card Lovelace per Home Assistant con il flusso di energia dell'impianto **solar-
 
 > **Firmware.** Le card sono nate per *solar-combo*, un firmware ESPHome per questo impianto che **non è pubblico**; nel README ne compare anche una variante, *solar-offgrid-c3*, anch'essa non pubblica. Da quei firmware vengono soltanto gli entity_id predefiniti (`sensor.solar_combo_...`). Con qualsiasi altra integrazione basta indicare le proprie entità: vedi [Usare le card senza il firmware solar-combo](#usare-le-card-senza-il-firmware-solar-combo).
 
-Nello stesso file ci sono anche la **[Solar Combo BMS Card](#solar-combo-bms-card)**, la card del pacco batterie con il JK-BMS, e la **[Solar Combo Generic Card](#solar-combo-generic-card)**, lo stesso schema con un caricabatterie generico acceso da un relè al posto del R4850G2.
+Nello stesso file ci sono anche la **[Solar Combo BMS Card](#solar-combo-bms-card)**, la card del pacco batterie con il JK-BMS, la **[Solar Combo Generic Card](#solar-combo-generic-card)**, lo stesso schema con un caricabatterie generico acceso da un relè al posto del R4850G2, e la **[Solar Combo R4850 Card](#solar-combo-r4850-card)**, il caricabatterie R4850G2 visto da vicino (ventola, aria, rendimento).
 
 Le novità di ogni versione, e perché conviene aggiornare, sono in [CHANGELOG.md](CHANGELOG.md).
 
@@ -252,9 +252,54 @@ entities:
 | `grid_power`, `grid_voltage` | potenza e tensione della rete, sotto il traliccio (per esempio da una presa smart con misura) |
 | le altre | come nella Solar Combo Card (`prefix`, `inverter`, `threshold`, `flow_scale`, `flow_max_speed`, `show_daily` e le entità di FV, inverter, batteria, casa ed energia del giorno) |
 
+## Solar Combo R4850 Card
+
+Card dedicata al caricabatterie Huawei R4850G2 (`type: custom:solar-combo-r4850-card`), nello stile scuro della BMS Card.
+
+![Anteprima della Solar Combo R4850 Card](img/anteprima-r4850.png)
+
+- **In alto**: il titolo e, a destra, lo stato con il suo LED: IN CARICA (verde: acceso e corrente d'uscita almeno `threshold`), ACCESO (azzurro: acceso senza corrente), STANDBY (grigio) o NON RISPONDE (rosso: nessun messaggio sul CAN da più di 30 s, oppure standby o tensione d'uscita mancanti, `unknown` o `unavailable`). Accanto, AUTO o MANUALE secondo *Gestione automatica carica*.
+- **Il modulo in sezione**: la ventola a sinistra (cornice, sette pale, mozzo) e il corpo metallico con dissipatori, feritoie, trasformatore e condensatori. L'aria entra da sinistra azzurra, attraversa il corpo ed esce a destra con il colore della sua temperatura: azzurro se fredda, arancio, rosso vicino alla temperatura di riduzione (`temp_limit`) e oltre. Ai lati le temperature in ingresso e in uscita, sopra il corpo la differenza ΔT. In standby l'aria e le pale sono ferme e l'aria è quasi invisibile.
+- **La ventola**: il R4850G2 **non comunica né i giri né una percentuale** (il registro 0x0187 non è supportato da questo modello), quindi la card non inventa nessun numero e scrive solo la modalità: MASSIMA se è acceso e *Ventola al massimo* è attiva, AUTOMATICA altrimenti e in standby (attenuata), «—» se l'entità `fan_max` non c'è. Solo se indichi un tuo sensore dei giri come `fan_speed` compaiono anche «12.300 giri/min». La velocità delle pale e dell'aria è solo **indicativa**: massima ~0,5 s a giro, automatica ~1,6 s a giro, oppure segue i giri se `fan_speed` è configurata.
+- **Flusso di potenza**: rete (potenza, tensione, corrente, frequenza) → anello del rendimento → batteria (potenza, tensione, corrente). Sotto l'anello le perdite, cioè potenza in ingresso meno potenza in uscita (mai negative). Le frecce si muovono solo in carica; senza carica, o con dati mancanti, il rendimento e le perdite sono «—» e l'arco è vuoto.
+- **Barre**: *Corrente d'uscita* da 0 a `max_current`, con la tacca e il testo del limite impostato; *Aria in uscita* da 0 a 80 °C, con la tacca della temperatura di riduzione e il colore che segue la temperatura.
+- **Voci**: tensione impostata, limite di corrente, riserva (tensione e corrente di default, usate se si perde il CAN), ultimo messaggio in secondi (rosso oltre 30) e lo stato della gestione carica. Le voci con entità inesistenti vengono nascoste.
+- **Avvisi**: arancio «Corrente ridotta per temperatura» se la riduzione per temperatura è attiva; rosso se non risponde: «Nessuna risposta dal R4850G2 sul CAN», oppure «Dati del R4850G2 non disponibili» se manca anche lo stato dello standby (per esempio con la centralina spenta). In quel caso i valori vecchi si attenuano e le animazioni si fermano.
+
+Ogni valore si tocca e apre la finestra dei dettagli della sua entità (nei testi composti come «229 V · 11,9 A · 50,0 Hz» ogni grandezza apre la sua). Toccando la ventola o la sua modalità si apre *Ventola al massimo* (i giri aprono `fan_speed`), toccando lo stato si apre lo standby, toccando AUTO/MANUALE la gestione automatica. La card non manda nessun comando. Con `prefers-reduced-motion` le animazioni sono spente.
+
+```yaml
+type: custom:solar-combo-r4850-card
+title: R4850G2              # facoltativo: testo in alto a sinistra ("" per nasconderlo)
+prefix: solar_combo         # facoltativo: prefisso degli entity_id
+threshold: 0.5              # facoltativo: corrente in A da cui il R4850G2 è "in carica"
+max_current: 50             # facoltativo: fondo scala della barra della corrente, in A
+entities:                   # facoltativo: sostituisce le singole entità
+  fan_speed: sensor.mio_r4850g2_giri_ventola   # facoltativo: giri/min della ventola, se ne hai un sensore
+```
+
+| Chiave | Entità predefinita (`{p}` = prefisso) |
+|---|---|
+| `output_voltage`, `output_current`, `output_power` | `sensor.{p}_r4850g2_output_voltage`, `_output_current`, `_output_power` |
+| `input_voltage`, `input_current`, `input_power`, `input_frequency` | `sensor.{p}_r4850g2_input_voltage`, `_input_current`, `_input_power`, `_input_frequency` |
+| `efficiency` | `sensor.{p}_r4850g2_efficiency` (%; se manca si calcola uscita ÷ ingresso) |
+| `temp_in`, `temp_out` | `sensor.{p}_r4850g2_input_temperature`, `_output_temperature` |
+| `last_message` | `sensor.{p}_r4850g2_ultimo_messaggio` (secondi dall'ultimo messaggio CAN) |
+| `standby` | `switch.{p}_r4850g2_standby` (`on` = standby, `off` = acceso) |
+| `fan_max` | `switch.{p}_r4850g2_ventola_al_massimo` |
+| `set_voltage`, `set_current` | `number.{p}_r4850g2_set_output_voltage`, `number.{p}_r4850g2_current_limit` |
+| `default_voltage`, `default_current` | `number.{p}_r4850g2_default_output_voltage`, `_default_current_limit` |
+| `charge_auto` | `switch.{p}_gestione_automatica_carica` |
+| `charge_state` | `sensor.{p}_stato_gestione_carica` |
+| `temp_reduction` | `binary_sensor.{p}_carica_riduzione_per_temperatura` (`on` = corrente ridotta) |
+| `temp_limit` | `number.{p}_carica_temperatura_riduzione` (°C, 50 se manca) |
+| `fan_speed` | nessuna: giri/min della ventola, facoltativa |
+
+Con un'altra integrazione indica sotto `entities` le tue entità: le unità sono quelle fisse delle altre card (W, V, A, °C, Hz) e `standby` vale `on` quando il caricabatterie è spento.
+
 ## Usare le card senza il firmware solar-combo
 
-Le tre card leggono semplicemente degli stati di Home Assistant: non importa da quale integrazione arrivano. Non avendo il firmware solar-combo, che non è pubblico, indica tu sotto `entities` l'entity_id di ogni dato. Le chiavi che non indichi restano su quelle predefinite del firmware (`sensor.solar_combo_...`) e, se nel tuo Home Assistant non esistono, la card le tratta come mancanti.
+Le quattro card leggono semplicemente degli stati di Home Assistant: non importa da quale integrazione arrivano. Non avendo il firmware solar-combo, che non è pubblico, indica tu sotto `entities` l'entity_id di ogni dato. Le chiavi che non indichi restano su quelle predefinite del firmware (`sensor.solar_combo_...`) e, se nel tuo Home Assistant non esistono, la card le tratta come mancanti.
 
 ### Trovare gli entity_id
 
