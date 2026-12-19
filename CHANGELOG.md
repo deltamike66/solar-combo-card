@@ -2,6 +2,16 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.18.0
+
+**Il R4850G2 ora si accende e si spegne con lo switch «Caricabatteria».** Il firmware solar-combo non comanda più il R4850G2 via CAN: lo accende e lo spegne con un contattore, e lo switch *R4850G2 Standby* (`on` = spento) è diventato *Caricabatteria* (`switch.solar_combo_caricabatteria`, `on` = acceso). Anche la tensione di carica ha cambiato nome: `number.solar_combo_carica_tensione_caricabatteria`.
+
+- Perché aggiornare: con il nuovo firmware la versione precedente non trovava più lo switch e mostrava «—» al posto dello stato del caricabatterie, con il LED spento anche durante la carica.
+- Nuove chiavi `charger_switch` (Solar Combo Card) e `charger_switch` (R4850 Card), predefinite `switch.{p}_caricabatteria`. Se non esistono, la card usa come prima `charger_standby` / `standby` (firmware precedenti), quindi con un firmware vecchio non c'è niente da cambiare. Lo stesso vale per la tensione di carica (`charge_voltage`, con ripiego sulla vecchia `charge_voltage_r48`).
+- Lo stato si chiama **SPENTO** invece di STANDBY, nello schema e nella R4850 Card.
+- Nel pannello della gestione carica la riga «R4850G2» si chiama «Caricabatteria» e mostra solo la tensione quando il firmware non ha corrente e margine; le righe «Corrente richiesta» e «Carica completa» spariscono se le loro entità non ci sono.
+- R4850 Card con il firmware senza CAN: non ci sono misure, quindi lo stato segue solo lo switch (ACCESO o SPENTO) invece di «NON RISPONDE».
+
 ## 0.17.1
 
 **«DISATTIVATA» e «MANUALE» compaiono solo se la gestione automatica è davvero spenta.** Quando lo stato di *Gestione automatica carica* non si conosce (entità non disponibile o sconosciuta) ora la card scrive «—», nel pannello della carica, sotto il R4850G2 e nella R4850 Card.

@@ -1,5 +1,5 @@
-/* Solar Combo Card 0.17.1 - https://github.com/deltamike66/solar-combo-card - MIT */
-const VERSION = "0.17.1";
+/* Solar Combo Card 0.18.0 - https://github.com/deltamike66/solar-combo-card - MIT */
+const VERSION = "0.18.0";
 
 const ENTITA = {
   pv1_power: "sensor.{p}_{inv}_pv1_power",
@@ -27,6 +27,7 @@ const ENTITA = {
   charger_power: "sensor.{p}_r4850g2_output_power",
   charger_voltage: "sensor.{p}_r4850g2_output_voltage",
   charger_current: "sensor.{p}_r4850g2_output_current",
+  charger_switch: "switch.{p}_caricabatteria",
   charger_standby: "switch.{p}_r4850g2_standby",
   charge_auto: "switch.{p}_gestione_automatica_carica",
   charge_state: "sensor.{p}_stato_gestione_carica",
@@ -40,7 +41,8 @@ const ENTITA = {
   charge_stop: "number.{p}_carica_stop_sopra_cella_min",
   charge_confirm: "number.{p}_carica_conferma_avvio",
   charge_min_ah: "number.{p}_carica_ah_minimi",
-  charge_voltage: "number.{p}_carica_tensione_r4850g2",
+  charge_voltage: "number.{p}_carica_tensione_caricabatteria",
+  charge_voltage_r48: "number.{p}_carica_tensione_r4850g2",
   charge_current: "number.{p}_carica_corrente_r4850g2",
   charge_margin: "number.{p}_carica_margine_sul_consumo",
   full_charge_days: "number.{p}_carica_completa_ogni_giorni",
@@ -269,6 +271,16 @@ class SccBase extends HTMLElement {
     return s && s.state === "on" ? true : s && s.state === "off" ? false : null;
   }
 
+  _primaEsistente(...chiavi) {
+    return chiavi.find((k) => this._stato(k)) || chiavi[0];
+  }
+
+  _caricatore(kAcceso, kStandby) {
+    const k = this._primaEsistente(kAcceso, kStandby);
+    const a = this._acceso(k);
+    return { k, acceso: a === null ? null : k === kAcceso ? a : !a };
+  }
+
   _fmt(v, dec = 0) {
     if (!Number.isFinite(v)) return "—";
     const lingua = (this._hass && this._hass.locale && this._hass.locale.language) || "it";
@@ -486,18 +498,18 @@ class SolarComboCard extends SccBase {
     let pR48 = this._num("charger_power");
     const vR48 = this._num("charger_voltage"), iR48 = this._num("charger_current");
     if (!(pR48 > 0) && Number.isFinite(vR48) && Number.isFinite(iR48) && vR48 * iR48 > 0) pR48 = vR48 * iR48;
-    const standby = this._stato("charger_standby");
+    const car = this._caricatore("charger_switch", "charger_standby");
     const auto = this._acceso("charge_auto");
-    const statoR48 = standby && standby.state === "on" ? "STANDBY" : standby && standby.state === "off" ? "ACCESO" : "—";
+    const statoR48 = car.acceso === null ? "—" : car.acceso ? "ACCESO" : "SPENTO";
     const modoR48 = !this._stato("charge_auto") ? "" : auto === null ? "—" : auto ? "AUTO" : "MANUALE";
     this._testoParti("r48_stato", modoR48
-      ? [[statoR48, "charger_standby"], " · ", [modoR48, "charge_auto"]]
-      : [[statoR48, "charger_standby"]]);
+      ? [[statoR48, car.k], " · ", [modoR48, "charge_auto"]]
+      : [[statoR48, car.k]]);
     this._testo("r48", this._potenza(pR48));
     this._testoParti("r48_sub", [[`${this._fmt(this._num("charger_voltage"), 1)} V`, "charger_voltage"], " · ",
       [`${this._fmt(this._num("charger_current"), 1)} A`, "charger_current"]]);
     this._flusso("r4850", pR48);
-    this._nodo("r4850", "acceso", !!standby && standby.state === "off");
+    this._nodo("r4850", "acceso", car.acceso === true);
     this._testo("r48_t_in", `${this._fmt(this._num("charger_temp_in"), 1)} °C`);
     this._testo("r48_t_out", `${this._fmt(this._num("charger_temp_out"), 1)} °C`);
     const pRete = this._num("grid_power");
@@ -536,6 +548,7 @@ class SolarComboCard extends SccBase {
     if (k === "rete") return Number.isFinite(this._num("grid_power")) ? "grid_power" : "inverter_grid_power";
     if (k === "rete_sub") return Number.isFinite(this._num("grid_voltage")) ? "grid_voltage" : "inverter_grid_voltage";
     if (k === "inv_batt") return this._ent.inverter_battery_power ? "inverter_battery_power" : "battery_power";
+    if (k === "et_c_r48") return this._primaEsistente("charge_voltage", "charge_voltage_r48");
     return tabella[k];
   }
 
@@ -579,9 +592,16 @@ class SolarComboCard extends SccBase {
       [`${n("charge_min_ah")} Ah`, "charge_min_ah"]]);
     this._testoParti("c_ah", [[`${n("charged_ah", 1)} Ah`, "charged_ah"], " · cella min ora ",
       [`${this._fmt(cmin, 3)} V`, "cell_min"]]);
-    this._testoParti("c_r48", [[`${n("charge_voltage", 1)} V`, "charge_voltage"], " · ",
-      [`${n("charge_current", 1)} A`, "charge_current"], " (+ ", [`${n("charge_margin", 1)} A`, "charge_margin"], " sul consumo)"]);
+    const kV = this._primaEsistente("charge_voltage", "charge_voltage_r48");
+    this._testoParti("c_r48", [[`${n(kV, 1)} V`, kV],
+      ...(this._stato("charge_current") ? [" · ", [`${n("charge_current", 1)} A`, "charge_current"], " (+ ",
+        [`${n("charge_margin", 1)} A`, "charge_margin"], " sul consumo)"] : [])]);
     this._testo("c_rich", `${n("charge_current_req", 1)} A`);
+    for (const [riga, chiave] of [["c_rich", "charge_current_req"], ["c_completa", "full_charge_days"]]) {
+      const manca = !this._stato(chiave);
+      this.shadowRoot.querySelector(`[data-t="${riga}"]`).classList.toggle("nascosto", manca);
+      this.shadowRoot.querySelector(`[data-s="et_${riga}"]`).classList.toggle("nascosto", manca);
+    }
     this._testoParti("c_cmax", ["stop ", [`${n("cell_max_charge", 3)} V`, "cell_max_charge"], " · protezione ",
       [`${n("cell_max_protection", 3)} V`, "cell_max_protection"]]);
     const giorni = this._num("full_charge_days");
@@ -684,8 +704,8 @@ class SolarComboCard extends SccBase {
 }
 
 const SOLO_R4850 = [
-  "charger_standby", "charge_auto", "charge_state", "charger_temp_in", "charger_temp_out",
-  "charge_start", "charge_stop", "charge_confirm", "charge_min_ah", "charge_voltage",
+  "charger_switch", "charger_standby", "charge_auto", "charge_state", "charger_temp_in", "charger_temp_out",
+  "charge_start", "charge_stop", "charge_confirm", "charge_min_ah", "charge_voltage", "charge_voltage_r48",
   "charge_current", "charge_margin", "full_charge_days", "charged_ah", "charge_current_req",
   "cell_max_charge", "cell_max_protection", "days_since_full",
 ];
@@ -809,7 +829,7 @@ const RIGHE_CARICA = [
   ["Avvio", "c_avvio"],
   ["Stop", "c_stop"],
   ["Caricati", "c_ah"],
-  ["R4850G2", "c_r48"],
+  ["Caricabatteria", "c_r48"],
   ["Corrente richiesta", "c_rich"],
   ["Cella max", "c_cmax"],
   ["Carica completa", "c_completa"],
@@ -1257,6 +1277,7 @@ const R48_ENTITA = {
   temp_in: "sensor.{p}_r4850g2_input_temperature",
   temp_out: "sensor.{p}_r4850g2_output_temperature",
   last_message: "sensor.{p}_r4850g2_ultimo_messaggio",
+  charger_switch: "switch.{p}_caricabatteria",
   standby: "switch.{p}_r4850g2_standby",
   fan_max: "switch.{p}_r4850g2_ventola_al_massimo",
   set_voltage: "number.{p}_r4850g2_set_output_voltage",
@@ -1464,6 +1485,7 @@ class SolarComboR4850Card extends SccBase {
 
   _chiaveDettaglio(k, tabella) {
     if (k === "giri" && !this._ent.fan_speed) return "fan_max";
+    if (k === "stato") return this._primaEsistente("charger_switch", "standby");
     return tabella[k];
   }
 
@@ -1570,16 +1592,18 @@ class SolarComboR4850Card extends SccBase {
     });
 
     const nd = (s) => !s || ["unknown", "unavailable"].includes(s.state);
-    const sStandby = this._stato("standby");
+    const car = this._caricatore("charger_switch", "standby");
+    const sStandby = this._stato(car.k);
+    const senzaCan = car.k === "charger_switch" && !this._stato("output_voltage");
     const lm = this._num("last_message");
-    const muto = nd(sStandby) || nd(this._stato("output_voltage")) || (Number.isFinite(lm) && lm > R48_TIMEOUT_S);
-    const standby = !muto && sStandby.state === "on";
+    const muto = nd(sStandby) || (!senzaCan && (nd(this._stato("output_voltage")) || (Number.isFinite(lm) && lm > R48_TIMEOUT_S)));
+    const standby = !muto && car.acceso === false;
     const iOut = this._num("output_current");
     const inCarica = !muto && !standby && Number.isFinite(iOut) && iOut >= this._soglia;
     const stato = muto ? "muto" : standby ? "standby" : inCarica ? "in-carica" : "acceso";
     const schermo = r.querySelector(".schermo");
     for (const c of ["muto", "standby", "in-carica", "acceso"]) schermo.classList.toggle(c, c === stato);
-    this._testo("stato", { muto: "NON RISPONDE", standby: "STANDBY", "in-carica": "IN CARICA", acceso: "ACCESO" }[stato]);
+    this._testo("stato", { muto: "NON RISPONDE", standby: "SPENTO", "in-carica": "IN CARICA", acceso: "ACCESO" }[stato]);
 
     const auto = this._acceso("charge_auto");
     this._testo("auto", auto === null ? "—" : auto ? "AUTO" : "MANUALE");

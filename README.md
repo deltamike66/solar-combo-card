@@ -53,7 +53,7 @@ La velocità si regola con due opzioni. Un ciclo dell'animazione dura 1,5 s / (1
 | 3000 W | 0,25 s (massimo) | 0,50 s |
 | 6000 W | 0,25 s | 0,30 s |
 
-Sul R4850G2 c'è lo stato: STANDBY o ACCESO, più AUTO o MANUALE a seconda di *Gestione automatica carica* («—» se il suo stato non è disponibile).
+Sul R4850G2 c'è lo stato del caricabatteria: ACCESO o SPENTO, più AUTO o MANUALE a seconda di *Gestione automatica carica* («—» se il suo stato non è disponibile).
 
 Sotto lo schema c'è la fascia **Oggi** con l'energia del giorno, in kWh, azzerata a mezzanotte:
 
@@ -154,7 +154,8 @@ Gli entity_id predefiniti sono quelli che Home Assistant crea per il dispositivo
 | `bms_alarms` | `sensor.{p}_bms_allarmi` |
 | `inverter_fault`, `inverter_warning` | `sensor.{p}_{inv}_fault`, `_warning` |
 | `charger_power`, `charger_voltage`, `charger_current` | `sensor.{p}_r4850g2_output_power`, `_output_voltage`, `_output_current` |
-| `charger_standby` | `switch.{p}_r4850g2_standby` |
+| `charger_switch` | `switch.{p}_caricabatteria` (`on` = acceso) |
+| `charger_standby` | `switch.{p}_r4850g2_standby` (`on` = spento): firmware precedenti, usato solo se `charger_switch` non esiste |
 | `charge_auto` | `switch.{p}_gestione_automatica_carica` |
 | `charge_state` | `sensor.{p}_stato_gestione_carica` |
 | `grid_power`, `grid_voltage` | `sensor.{p}_r4850g2_input_power`, `_input_voltage` |
@@ -162,7 +163,8 @@ Gli entity_id predefiniti sono quelli che Home Assistant crea per il dispositivo
 | `charger_temp_in`, `charger_temp_out` | `sensor.{p}_r4850g2_input_temperature`, `_output_temperature` (aria in ingresso e in uscita) |
 | `charge_start`, `charge_stop` | `number.{p}_carica_avvio_sotto_cella_min`, `_carica_stop_sopra_cella_min` |
 | `charge_confirm`, `charge_min_ah` | `number.{p}_carica_conferma_avvio`, `_carica_ah_minimi` |
-| `charge_voltage`, `charge_current`, `charge_margin` | `number.{p}_carica_tensione_r4850g2`, `_carica_corrente_r4850g2`, `_carica_margine_sul_consumo` |
+| `charge_voltage`, `charge_current`, `charge_margin` | `number.{p}_carica_tensione_caricabatteria`, `_carica_corrente_r4850g2`, `_carica_margine_sul_consumo` (corrente e margine solo nei firmware con il CAN: se mancano la riga «Caricabatteria» del pannello mostra solo la tensione) |
+| `charge_voltage_r48` | `number.{p}_carica_tensione_r4850g2`: firmware precedenti, usata solo se `charge_voltage` non esiste |
 | `full_charge_days` | `number.{p}_carica_completa_ogni_giorni` |
 | `charged_ah`, `charge_current_req` | `sensor.{p}_carica_ah_caricati`, `_carica_corrente_richiesta` |
 | `cell_max_charge`, `cell_max_protection` | `sensor.{p}_soglia_cella_max_carica`, `_soglia_cella_max_protezione` |
@@ -258,15 +260,15 @@ Card dedicata al caricabatterie Huawei R4850G2 (`type: custom:solar-combo-r4850-
 
 ![Anteprima della Solar Combo R4850 Card](img/anteprima-r4850.png)
 
-- **In alto**: il titolo e, a destra, lo stato con il suo LED: IN CARICA (verde: acceso e corrente d'uscita almeno `threshold`), ACCESO (azzurro: acceso senza corrente), STANDBY (grigio) o NON RISPONDE (rosso: nessun messaggio sul CAN da più di 30 s, oppure standby o tensione d'uscita mancanti, `unknown` o `unavailable`). Accanto, AUTO o MANUALE secondo *Gestione automatica carica*.
+- **In alto**: il titolo e, a destra, lo stato con il suo LED: IN CARICA (verde: acceso e corrente d'uscita almeno `threshold`), ACCESO (azzurro: acceso senza corrente), SPENTO (grigio) o NON RISPONDE (rosso: nessun messaggio sul CAN da più di 30 s, oppure stato o tensione d'uscita mancanti, `unknown` o `unavailable`). Con il firmware senza CAN (switch `charger_switch` presente e nessuna misura) contano solo lo switch e la gestione carica: ACCESO o SPENTO, NON RISPONDE solo se lo switch non è disponibile. Accanto, AUTO o MANUALE secondo *Gestione automatica carica*.
 - **Il modulo in sezione**: la ventola a sinistra (cornice, sette pale, mozzo) e il corpo metallico con dissipatori, feritoie, trasformatore e condensatori. L'aria entra da sinistra azzurra, attraversa il corpo ed esce a destra con il colore della sua temperatura: azzurro se fredda, arancio, rosso vicino alla temperatura di riduzione (`temp_limit`) e oltre. Ai lati le temperature in ingresso e in uscita, sopra il corpo la differenza ΔT. In standby l'aria e le pale sono ferme e l'aria è quasi invisibile.
 - **La ventola**: il R4850G2 **non comunica né i giri né una percentuale** (il registro 0x0187 non è supportato da questo modello), quindi la card non inventa nessun numero e scrive solo la modalità: MASSIMA se è acceso e *Ventola al massimo* è attiva, AUTOMATICA altrimenti e in standby (attenuata), «—» se l'entità `fan_max` non c'è. Solo se indichi un tuo sensore dei giri come `fan_speed` compaiono anche «12.300 giri/min». La velocità delle pale e dell'aria è solo **indicativa**: massima ~0,5 s a giro, automatica ~1,6 s a giro, oppure segue i giri se `fan_speed` è configurata.
 - **Flusso di potenza**: rete (potenza, tensione, corrente, frequenza) → anello del rendimento → batteria (potenza, tensione, corrente). Sotto l'anello le perdite, cioè potenza in ingresso meno potenza in uscita (mai negative). Le frecce si muovono solo in carica; senza carica, o con dati mancanti, il rendimento e le perdite sono «—» e l'arco è vuoto.
 - **Barre**: *Corrente d'uscita* da 0 a `max_current`, con la tacca e il testo del limite impostato; *Aria in uscita* da 0 a 80 °C, con la tacca della temperatura di riduzione e il colore che segue la temperatura.
 - **Voci**: tensione impostata, limite di corrente, riserva (tensione e corrente di default, usate se si perde il CAN), ultimo messaggio in secondi (rosso oltre 30) e lo stato della gestione carica. Le voci con entità inesistenti vengono nascoste.
-- **Avvisi**: arancio «Corrente ridotta per temperatura» se la riduzione per temperatura è attiva; rosso se non risponde: «Nessuna risposta dal R4850G2 sul CAN», oppure «Dati del R4850G2 non disponibili» se manca anche lo stato dello standby (per esempio con la centralina spenta). In quel caso i valori vecchi si attenuano e le animazioni si fermano.
+- **Avvisi**: arancio «Corrente ridotta per temperatura» se la riduzione per temperatura è attiva; rosso se non risponde: «Nessuna risposta dal R4850G2 sul CAN», oppure «Dati del R4850G2 non disponibili» se manca anche lo stato del caricabatteria (per esempio con la centralina spenta). In quel caso i valori vecchi si attenuano e le animazioni si fermano.
 
-Ogni valore si tocca e apre la finestra dei dettagli della sua entità (nei testi composti come «229 V · 11,9 A · 50,0 Hz» ogni grandezza apre la sua). Toccando la ventola o la sua modalità si apre *Ventola al massimo* (i giri aprono `fan_speed`), toccando lo stato si apre lo standby, toccando AUTO/MANUALE la gestione automatica. La card non manda nessun comando. Con `prefers-reduced-motion` le animazioni sono spente.
+Ogni valore si tocca e apre la finestra dei dettagli della sua entità (nei testi composti come «229 V · 11,9 A · 50,0 Hz» ogni grandezza apre la sua). Toccando la ventola o la sua modalità si apre *Ventola al massimo* (i giri aprono `fan_speed`), toccando lo stato si apre lo switch del caricabatteria, toccando AUTO/MANUALE la gestione automatica. La card non manda nessun comando. Con `prefers-reduced-motion` le animazioni sono spente.
 
 ```yaml
 type: custom:solar-combo-r4850-card
@@ -285,7 +287,8 @@ entities:                   # facoltativo: sostituisce le singole entità
 | `efficiency` | `sensor.{p}_r4850g2_efficiency` (%; se manca si calcola uscita ÷ ingresso) |
 | `temp_in`, `temp_out` | `sensor.{p}_r4850g2_input_temperature`, `_output_temperature` |
 | `last_message` | `sensor.{p}_r4850g2_ultimo_messaggio` (secondi dall'ultimo messaggio CAN) |
-| `standby` | `switch.{p}_r4850g2_standby` (`on` = standby, `off` = acceso) |
+| `charger_switch` | `switch.{p}_caricabatteria` (`on` = acceso, `off` = spento) |
+| `standby` | `switch.{p}_r4850g2_standby` (`on` = spento): firmware precedenti, usato solo se `charger_switch` non esiste |
 | `fan_max` | `switch.{p}_r4850g2_ventola_al_massimo` |
 | `set_voltage`, `set_current` | `number.{p}_r4850g2_set_output_voltage`, `number.{p}_r4850g2_current_limit` |
 | `default_voltage`, `default_current` | `number.{p}_r4850g2_default_output_voltage`, `_default_current_limit` |
@@ -295,7 +298,7 @@ entities:                   # facoltativo: sostituisce le singole entità
 | `temp_limit` | `number.{p}_carica_temperatura_riduzione` (°C, 50 se manca) |
 | `fan_speed` | nessuna: giri/min della ventola, facoltativa |
 
-Con un'altra integrazione indica sotto `entities` le tue entità: le unità sono quelle fisse delle altre card (W, V, A, °C, Hz) e `standby` vale `on` quando il caricabatterie è spento.
+Con un'altra integrazione indica sotto `entities` le tue entità: le unità sono quelle fisse delle altre card (W, V, A, °C, Hz) e `charger_switch` vale `on` quando il caricabatterie è acceso (oppure, al suo posto, `standby` che vale `on` quando è spento).
 
 ## Usare le card senza il firmware solar-combo
 
@@ -333,7 +336,7 @@ Le quattro card leggono semplicemente degli stati di Home Assistant: non importa
 
    Se la tua batteria è negativa in carica, inverti il segno con un template.
 
-3. **Stati on/off.** Interruttori e sensori binari valgono `on`/`off`: vanno bene `switch`, `binary_sensor`, `input_boolean`, `light`, `fan`. Attenzione a `charger_standby`: **`on` vuol dire caricabatterie in standby** (spento), `off` vuol dire acceso.
+3. **Stati on/off.** Interruttori e sensori binari valgono `on`/`off`: vanno bene `switch`, `binary_sensor`, `input_boolean`, `light`, `fan`. Per il caricabatterie usa `charger_switch` (`on` = acceso). Attenzione alla vecchia `charger_standby`, rovesciata: **`on` vuol dire caricabatterie spento**, `off` acceso; si usa solo se `charger_switch` non esiste.
 4. **Testi.** `inverter_mode` e `charge_state` si mostrano così come sono, qualunque testo sia. Per `inverter_fault`, `inverter_warning`, `bms_alarms` e `alarms` un testo vuoto, `unknown` o `unavailable` vuol dire «nessun allarme»; qualsiasi altro testo viene mostrato come allarme.
 5. **Entità mancanti.** Se una chiave punta a un'entità che non esiste, al posto del valore compare «—» e il flusso relativo resta fermo; la card non dà errori. Per dire esplicitamente che un dato non c'è scrivi `null`: per esempio `inverter_grid_power: null` toglie la linea rete → inverter. Alcune parti spariscono da sole se mancano le loro entità: la fascia «Oggi», l'estrattore (`exhaust_fan`) e, nella BMS Card, capacità, MOS, bilanciamento, sonde di temperatura, media celle e le altre voci della parte bassa.
 
@@ -358,7 +361,8 @@ Per uno schema che funziona bastano le chiavi **indispensabili**; le altre aggiu
 | `inverter_fault`, `inverter_warning`, `bms_alarms` | sensor (testo) | — | in fondo alla card; vuoto = nessuno |
 | `charger_power` | sensor | W | potenza data alla batteria dal caricabatterie; se manca si calcola tensione × corrente |
 | `charger_voltage`, `charger_current` | sensor | V, A | uscita del caricabatterie |
-| `charger_standby` | switch / binary_sensor | — | **`on` = standby**, `off` = acceso (LED verde, aria che si muove) |
+| `charger_switch` | switch / binary_sensor | — | `on` = acceso (LED verde, aria che si muove), `off` = spento |
+| `charger_standby` | switch / binary_sensor | — | firmware precedenti, al posto di `charger_switch`: **`on` = spento**, `off` = acceso |
 | `charger_temp_in`, `charger_temp_out` | sensor | °C | aria in ingresso e in uscita del caricabatterie |
 | `grid_power`, `grid_voltage` | sensor | W, V | rete che entra nel caricabatterie |
 | `inverter_grid_power`, `inverter_grid_voltage` | sensor | W, V | rete all'ingresso AC dell'inverter; `null` se non c'è |
