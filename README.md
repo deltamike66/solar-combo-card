@@ -34,10 +34,10 @@ Ogni elemento è un'illustrazione SVG disegnata nella card, senza file esterni. 
 | PV1, PV2 → totale FV | potenza di ogni stringa |
 | totale FV → inverter | somma delle due stringhe, scritta nel riquadro tra i pannelli e l'inverter |
 | inverter → casa | *SMG-II Output Active Power* |
-| inverter ↔ batteria | *BMS Potenza* − *R4850G2 Output Power*: il R4850G2 carica la batteria direttamente sul bus DC, quindi la sua potenza va tolta dal totale del BMS. Freccia ↓ verso la batteria, ↑ verso l'inverter |
-| rete → R4850G2 | *R4850G2 Input Power* |
+| inverter ↔ batteria | *BMS Potenza* − *R4850G2 Output Power*: il R4850G2 carica la batteria direttamente sul bus DC, quindi la sua potenza va tolta dal totale del BMS. Con il caricabatteria acceso e senza misure (firmware col contattore) si stima come FV − casa. Freccia ↓ verso la batteria, ↑ verso l'inverter |
+| rete → R4850G2 | *R4850G2 Input Power*; senza misure, con il caricabatteria acceso, la stessa stima di R4850G2 → batteria |
 | rete → inverter | *SMG-II Mains Power*, solo con l'ingresso AC dell'inverter collegato |
-| R4850G2 → batteria | *R4850G2 Output Power* |
+| R4850G2 → batteria | *R4850G2 Output Power*; senza misure (firmware col contattore), con il caricabatteria acceso, *BMS Potenza* − (FV − casa), o la velocità minima se la stima è sotto la soglia |
 
 I puntini si muovono nel verso del flusso, più veloci quando la potenza è più alta. Sotto la soglia (`threshold`, 10 W se non la imposti) il flusso è fermo e gli indicatori sono spenti.
 
@@ -227,10 +227,10 @@ Lo schema della Solar Combo Card senza il R4850G2 (`type: custom:solar-combo-gen
 
 - **Relè**: è disegnato come un contatto sulla linea tra la rete e il caricabatterie. Quando il relè è acceso il contatto è chiuso (azzurro, ON) e i flussi rete → caricabatterie → batteria si muovono. Quando è spento il contatto è aperto (grigio, OFF). Toccando il relè o il caricabatterie si apre la finestra del relè, da cui lo puoi accendere e spegnere.
 - **Caricabatterie**: la scritta ACCESO/SPENTO segue il relè e il LED si accende con il relè. Potenza, tensione e corrente compaiono solo se configuri le loro entità.
-- **Senza misure**: con il solo relè, quando è acceso i flussi si muovono alla velocità minima e la potenza non si scrive. La potenza tra inverter e batteria si stima come FV − casa.
+- **Senza misure**: con il solo relè, quando è acceso la potenza non si scrive; la parte della batteria dovuta all'inverter si stima come FV − casa e i flussi rete → caricabatterie → batteria si muovono con la differenza *BMS Potenza* − (FV − casa), o alla velocità minima se la stima è sotto la soglia.
 - Tutto il resto è come nella Solar Combo Card: stringhe FV, inverter, batteria, casa, estrattore d'aria (`exhaust_fan`), fascia «Oggi» e allarmi. Non c'è il pannello della gestione carica e non ci sono le temperature dell'aria, che sono del R4850G2.
 
-Le entità del caricabatterie non sono del firmware, quindi vanno indicate sotto `entities`: `charger_relay` serve sempre, le altre sono facoltative.
+Il relè è per default lo switch *Caricabatteria* del firmware solar-combo (`switch.{p}_caricabatteria`); con un altro relè o una presa smart indicalo sotto `entities`. Le misure del caricabatterie sono facoltative.
 
 ```yaml
 type: custom:solar-combo-generic-card
@@ -248,7 +248,7 @@ entities:
 
 | Chiave | Uso |
 |---|---|
-| `charger_relay` | relè del caricabatterie: acceso = stato `on`. Nessuna entità predefinita |
+| `charger_relay` | relè del caricabatterie: acceso = stato `on`. Predefinita `switch.{p}_caricabatteria` |
 | `charger_power` | potenza che il caricabatterie dà alla batteria. Se manca ma ci sono `charger_voltage` e `charger_current`, si calcola tensione × corrente; si toglie da *BMS Potenza* per avere il flusso inverter ↔ batteria |
 | `charger_voltage`, `charger_current` | tensione e corrente d'uscita del caricabatterie, scritte sotto la potenza |
 | `grid_power`, `grid_voltage` | potenza e tensione della rete, sotto il traliccio (per esempio da una presa smart con misura) |
@@ -424,7 +424,7 @@ Le stesse chiavi della Solar Combo Card per FV, inverter, batteria, casa, rete a
 
 | Chiave | Tipo di entità | Unità | Note |
 |---|---|---|---|
-| `charger_relay` | switch / light / fan / input_boolean | — | **indispensabile**: `on` = caricabatterie acceso |
+| `charger_relay` | switch / light / fan / input_boolean | — | **indispensabile**: `on` = caricabatterie acceso (predefinita `switch.{p}_caricabatteria`) |
 | `charger_power` | sensor | W | potenza data alla batteria; se manca, tensione × corrente |
 | `charger_voltage`, `charger_current` | sensor | V, A | |
 | `grid_power`, `grid_voltage` | sensor | W, V | rete che entra nel caricabatterie, per esempio da una presa smart con misura |

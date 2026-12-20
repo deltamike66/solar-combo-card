@@ -1,5 +1,5 @@
-/* Solar Combo Card 0.18.0 - https://github.com/deltamike66/solar-combo-card - MIT */
-const VERSION = "0.18.0";
+/* Solar Combo Card 0.18.1 - https://github.com/deltamike66/solar-combo-card - MIT */
+const VERSION = "0.18.1";
 
 const ENTITA = {
   pv1_power: "sensor.{p}_{inv}_pv1_power",
@@ -508,16 +508,38 @@ class SolarComboCard extends SccBase {
     this._testo("r48", this._potenza(pR48));
     this._testoParti("r48_sub", [[`${this._fmt(this._num("charger_voltage"), 1)} V`, "charger_voltage"], " · ",
       [`${this._fmt(this._num("charger_current"), 1)} A`, "charger_current"]]);
-    this._flusso("r4850", pR48);
+    this._caricaAttiva = car.acceso === true;
+    const pFlusso = this._potenzaFlusso(pR48);
+    this._flusso("r4850", pFlusso);
     this._nodo("r4850", "acceso", car.acceso === true);
     this._testo("r48_t_in", `${this._fmt(this._num("charger_temp_in"), 1)} °C`);
     this._testo("r48_t_out", `${this._fmt(this._num("charger_temp_out"), 1)} °C`);
     const pRete = this._num("grid_power");
     this._testo("rete", this._potenza(pRete));
     this._testo("rete_sub", `${this._fmt(this._num("grid_voltage"))} V`);
-    this._flusso("rete", pRete);
-    this._nodo("rete", "attivo", pRete >= this._soglia);
+    const pFlussoRete = Number.isFinite(pRete) ? pRete : pFlusso;
+    this._flusso("rete", pFlussoRete);
+    this._nodo("rete", "attivo", pFlussoRete >= this._soglia);
     return pR48;
+  }
+
+  _fv() {
+    const pvInv = this._num("pv_power");
+    if (Number.isFinite(pvInv)) return pvInv;
+    const stringhe = ["pv1_power", "pv2_power"].map((k) => this._num(k)).filter(Number.isFinite);
+    return stringhe.length ? stringhe.reduce((a, b) => a + b, 0) : NaN;
+  }
+
+  _invStimato() {
+    const fv = this._fv(), casa = this._num("load_power");
+    return Number.isFinite(fv) && Number.isFinite(casa) ? fv - casa : NaN;
+  }
+
+  _potenzaFlusso(pCar) {
+    if (!this._caricaAttiva) return Number.isFinite(pCar) ? pCar : NaN;
+    if (Number.isFinite(pCar) && pCar > 0) return pCar;
+    const stima = this._num("battery_power") - this._invStimato();
+    return stima >= this._soglia ? stima : this._soglia || 1;
   }
 
   _aggiornaReteInverter() {
@@ -537,10 +559,11 @@ class SolarComboCard extends SccBase {
   }
 
   _caricaDaRete(pCar) {
-    return pCar >= this._soglia;
+    return pCar >= this._soglia || (!!this._caricaAttiva && !Number.isFinite(pCar));
   }
 
   _invBatteria(pBatt, pCar) {
+    if (this._caricaAttiva && !Number.isFinite(pCar)) return this._invStimato();
     return pBatt - (Number.isFinite(pCar) ? pCar : 0);
   }
 
@@ -712,7 +735,7 @@ const SOLO_R4850 = [
 const GEN_ENTITA = Object.assign(
   Object.fromEntries(Object.entries(ENTITA).filter(([k]) => !SOLO_R4850.includes(k))),
   {
-    charger_relay: null,
+    charger_relay: "switch.{p}_caricabatteria",
     charger_power: null,
     charger_voltage: null,
     charger_current: null,
@@ -727,7 +750,7 @@ const RELE = { x1: 329, x2: 347, y: 310 };
 
 class SolarComboGenericCard extends SolarComboCard {
   static getStubConfig() {
-    return { prefix: "solar_combo", entities: { charger_relay: "switch.caricabatterie" } };
+    return { prefix: "solar_combo" };
   }
 
   getCardSize() {
@@ -797,30 +820,14 @@ class SolarComboGenericCard extends SolarComboCard {
     this._testo("rete", testoP(pRete, this._ent.grid_power));
     this._testo("rete_sub", this._ent.grid_voltage ? `${this._fmt(this._num("grid_voltage"))} V` : "");
 
-    const minimo = this._soglia || 1;
-    const pFlussoCar = acceso ? (Number.isFinite(pCar) ? pCar : Number.isFinite(pRete) ? pRete : minimo) : NaN;
-    const pFlussoRete = acceso ? (Number.isFinite(pRete) ? pRete : Number.isFinite(pCar) ? pCar : minimo) : NaN;
+    this._caricaAttiva = acceso;
+    const pFlussoCar = acceso ? (Number.isFinite(pCar) ? pCar : Number.isFinite(pRete) ? pRete : this._potenzaFlusso(NaN)) : NaN;
+    const pFlussoRete = acceso ? (Number.isFinite(pRete) ? pRete : pFlussoCar) : NaN;
     this._flusso("r4850", pFlussoCar);
     this._flusso("rete", pFlussoRete);
     this._nodo("r4850", "acceso", acceso);
     this._nodo("rete", "attivo", acceso && pFlussoRete >= this._soglia);
-    this._caricaAttiva = acceso;
     return acceso ? pCar : 0;
-  }
-
-  _caricaDaRete() {
-    return !!this._caricaAttiva;
-  }
-
-  _invBatteria(pBatt, pCar) {
-    if (this._caricaAttiva && !Number.isFinite(pCar)) {
-      const stringhe = ["pv1_power", "pv2_power"].map((k) => this._num(k)).filter(Number.isFinite);
-      const pvInv = this._num("pv_power");
-      const fv = Number.isFinite(pvInv) ? pvInv : stringhe.length ? stringhe.reduce((a, b) => a + b, 0) : NaN;
-      const casa = this._num("load_power");
-      return Number.isFinite(fv) && Number.isFinite(casa) ? fv - casa : NaN;
-    }
-    return pBatt - (Number.isFinite(pCar) ? pCar : 0);
   }
 }
 

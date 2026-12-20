@@ -2,6 +2,14 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.18.1
+
+**Con il caricabatteria acceso i flussi partono dalla rete, non dai pannelli.** Con il firmware solar-combo col contattore il R4850G2 non ha più misure: la card vedeva la potenza del caricabatterie come assente e attribuiva tutta la carica della batteria all'inverter, quindi ai pannelli.
+
+- Perché aggiornare: durante la carica dalla rete lo schema mostrava l'energia che arrivava dal FV attraverso l'inverter, con le linee rete → R4850G2 → batteria ferme.
+- Con lo switch *Caricabatteria* acceso e senza misure del caricabatterie, la parte della batteria dovuta all'inverter si stima come FV − casa; le linee rete → caricabatterie → batteria si muovono con la differenza *BMS Potenza* − (FV − casa), o alla velocità minima. Le potenze del caricabatterie e della rete restano «—», perché non sono misurate. Vale per la Solar Combo Card e per la Generic Card.
+- **Generic Card**: il relè (`charger_relay`) è per default `switch.{p}_caricabatteria`, lo switch del firmware solar-combo, così il contatto si chiude quando il caricabatteria è acceso anche senza indicarlo sotto `entities`. Se hai già configurato `charger_relay`, resta quello.
+
 ## 0.18.0
 
 **Il R4850G2 ora si accende e si spegne con lo switch «Caricabatteria».** Il firmware solar-combo non comanda più il R4850G2 via CAN: lo accende e lo spegne con un contattore, e lo switch *R4850G2 Standby* (`on` = spento) è diventato *Caricabatteria* (`switch.solar_combo_caricabatteria`, `on` = acceso). Anche la tensione di carica ha cambiato nome: `number.solar_combo_carica_tensione_caricabatteria`.
