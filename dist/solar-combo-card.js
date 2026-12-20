@@ -1,5 +1,5 @@
-/* Solar Combo Card 0.19.1 - https://github.com/deltamike66/solar-combo-card - MIT */
-const VERSION = "0.19.1";
+/* Solar Combo Card 0.19.2 - https://github.com/deltamike66/solar-combo-card - MIT */
+const VERSION = "0.19.2";
 
 const ENTITA = {
   pv1_power: "sensor.{p}_{inv}_pv1_power",
@@ -28,7 +28,7 @@ const ENTITA = {
   charger_power: null,
   charger_voltage: null,
   charger_current: null,
-  grid_power: null,
+  grid_power: "sensor.{p}_caricabatteria_potenza_dalla_rete",
   grid_voltage: null,
   charge_auto: "switch.{p}_gestione_automatica_carica",
   charge_state: "sensor.{p}_stato_gestione_carica",
@@ -460,7 +460,8 @@ class SolarComboCard extends SccBase {
     if (this._ent.charger_voltage) vA.push([`${this._fmt(vCar, 1)} V`, "charger_voltage"]);
     if (this._ent.charger_current) vA.push([`${this._fmt(iCar, 1)} A`, "charger_current"]);
     this._testoParti("car_sub", vA.length > 1 ? [vA[0], " · ", vA[1]] : vA);
-    this._testo("rete", testoP(pRete, this._ent.grid_power));
+    const reteScelta = !!(this._config.entities && this._config.entities.grid_power);
+    this._testo("rete", testoP(pRete, !!this._stato("grid_power") || reteScelta));
     this._testo("rete_sub", this._ent.grid_voltage ? `${this._fmt(this._num("grid_voltage"))} V` : "");
 
     this._caricaAttiva = acceso === true;

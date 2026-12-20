@@ -38,7 +38,7 @@ Ogni elemento è un'illustrazione SVG disegnata nella card, senza file esterni. 
 | totale FV → inverter | somma delle due stringhe, scritta nel riquadro tra i pannelli e l'inverter |
 | inverter → casa | *SMG-II Output Active Power* |
 | inverter ↔ batteria | *BMS Potenza* − potenza del caricabatterie (`charger_power`): il caricabatterie carica la batteria direttamente sul bus DC, quindi la sua potenza va tolta dal totale del BMS. Con il relè acceso e senza misure si stima come FV − casa. Freccia ↓ verso la batteria, ↑ verso l'inverter |
-| rete → caricabatterie | `grid_power`, se configurata; senza misure, con il relè acceso, la stessa stima di caricabatterie → batteria |
+| rete → caricabatterie | `grid_power` (per default la stima del package energia); senza, con il relè acceso, la stessa stima di caricabatterie → batteria |
 | rete → inverter | *SMG-II Mains Power*, solo con l'ingresso AC dell'inverter collegato |
 | caricabatterie → batteria | `charger_power` (o tensione × corrente), se configurata; senza misure, con il relè acceso, *BMS Potenza* − (FV − casa), o la velocità minima se la stima è sotto la soglia |
 
@@ -160,7 +160,8 @@ Gli entity_id predefiniti sono quelli che Home Assistant crea per il dispositivo
 | `inverter_fault`, `inverter_warning` | `sensor.{p}_{inv}_fault`, `_warning` |
 | `charger_relay` | `switch.{p}_caricabatteria` (`on` = acceso): il relè del caricabatterie. Con un altro relè o una presa smart indicalo sotto `entities`; `charger_switch`, il nome delle versioni precedenti, è ancora accettato |
 | `charger_power`, `charger_voltage`, `charger_current` | nessuna (facoltative): potenza data alla batteria, tensione e corrente d'uscita del caricabatterie. Se manca la potenza ma ci sono tensione e corrente, si calcola tensione × corrente |
-| `grid_power`, `grid_voltage` | nessuna (facoltative): potenza e tensione della rete che entra nel caricabatterie, per esempio da una presa smart con misura |
+| `grid_power` | `sensor.{p}_caricabatteria_potenza_dalla_rete`: potenza presa dalla rete dal caricabatterie, stimata dal package `solar_combo_energia.yaml` (se il package non c'è, sotto il traliccio non si scrive nulla). Si può sostituire con una misura vera, per esempio da una presa smart |
+| `grid_voltage` | nessuna (facoltativa): tensione della rete che entra nel caricabatterie |
 | `charge_auto` | `switch.{p}_gestione_automatica_carica` (senza questa entità il pannello della carica non compare) |
 | `charge_state` | `sensor.{p}_stato_gestione_carica` |
 | `inverter_grid_power`, `inverter_grid_voltage` | `sensor.{p}_{inv}_mains_power`, `_ac_mains_voltage` (rete all'ingresso AC dell'inverter) |
@@ -281,7 +282,7 @@ Per uno schema che funziona bastano le chiavi **indispensabili**; le altre aggiu
 | `charger_relay` | switch / light / fan / input_boolean | — | **indispensabile**: `on` = caricabatterie acceso (relè chiuso, LED verde, flussi che si muovono), `off` = spento. Predefinita `switch.{p}_caricabatteria` |
 | `charger_power` | sensor | W | facoltativa: potenza data alla batteria dal caricabatterie; se manca ma ci sono tensione e corrente, tensione × corrente; si toglie da `battery_power` per avere il flusso inverter ↔ batteria |
 | `charger_voltage`, `charger_current` | sensor | V, A | facoltative: uscita del caricabatterie, scritte sotto la potenza |
-| `grid_power`, `grid_voltage` | sensor | W, V | facoltative: rete che entra nel caricabatterie, per esempio da una presa smart con misura |
+| `grid_power`, `grid_voltage` | sensor | W, V | facoltative: rete che entra nel caricabatterie, per esempio da una presa smart con misura (`grid_power` per default è la stima del package) |
 | `inverter_grid_power`, `inverter_grid_voltage` | sensor | W, V | rete all'ingresso AC dell'inverter; `null` se non c'è |
 | `inverter_battery_power` | sensor | W | facoltativa, positiva verso la batteria: sostituisce il calcolo `battery_power` − `charger_power` |
 | `energy_pv`, `energy_load`, `energy_grid`, `energy_battery_in` | sensor | kWh | fascia «Oggi», vedi [sotto](#fascia-oggi-senza-il-package) |

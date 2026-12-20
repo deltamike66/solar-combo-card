@@ -2,6 +2,13 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.19.2
+
+**Sotto il traliccio c'è di nuovo la potenza presa dalla rete.** `grid_power` è ora per default `sensor.{p}_caricabatteria_potenza_dalla_rete`, la stima del package `solar_combo_energia.yaml` (dalla 0.19.1): 0 W con il caricabatteria spento, in carica *BMS Potenza* − (FV − casa) diviso per il rendimento 0,95.
+
+- Perché aggiornare: con il caricabatteria a contattore la potenza della rete sotto il traliccio restava vuota, anche se «Dalla rete» nella fascia «Oggi» cresceva. Ora i due valori vengono dalla stessa stima, e anche la velocità dei flussi rete → caricabatterie → batteria la segue.
+- Serve il package 0.19.1 o successivo. Senza il package sotto il traliccio non si scrive nulla, come prima. Una misura vera (per esempio una presa smart) si indica come sempre con `grid_power` sotto `entities`.
+
 ## 0.19.1
 
 **«Dalla rete» nella fascia «Oggi» torna a contare, con una stima.** Il package `packages/solar_combo_energia.yaml` integrava la potenza d'ingresso del R4850G2, che con il firmware a contattore non esiste più: il totale del giorno restava fermo.
