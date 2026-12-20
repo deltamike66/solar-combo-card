@@ -2,6 +2,14 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.19.1
+
+**«Dalla rete» nella fascia «Oggi» torna a contare, con una stima.** Il package `packages/solar_combo_energia.yaml` integrava la potenza d'ingresso del R4850G2, che con il firmware a contattore non esiste più: il totale del giorno restava fermo.
+
+- Perché aggiornare: se usi la fascia «Oggi», «Dalla rete» non cresceva più durante la carica dalla rete. Aggiorna il package in `/config/packages/` e ricarica i template (o riavvia Home Assistant); la card non cambia.
+- Nuovo sensore *solar-combo Caricabatteria potenza dalla rete* (`sensor.solar_combo_caricabatteria_potenza_dalla_rete`): 0 W con lo switch *Caricabatteria* spento; acceso, *BMS Potenza* − (FV − casa), minimo 0, diviso per il rendimento 0,95 (impostabile nel template). Le perdite dell'inverter non sono contate, quindi è una stima. Se esiste ancora la misura del R4850G2 (firmware col CAN) si usa quella.
+- Il totale della rete e l'energia del caricabatteria partono da questo sensore; nomi, `unique_id` e `utility_meter` non cambiano, quindi lo storico resta.
+
 ## 0.19.0
 
 **La Solar Combo Card ora è quella con il caricabatterie generico e il relè** (la ex Generic Card), con in più il pannello «Gestione automatica carica». Il nodo R4850G2 con le misure CAN e la corrente d'aria non c'è più.

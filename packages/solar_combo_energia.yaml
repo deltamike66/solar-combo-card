@@ -1,9 +1,10 @@
 # Package Home Assistant con i totali giornalieri di energia dell'impianto
 # solar-combo, mostrati nella fascia "Oggi" della Solar Combo Card
 # (homeassistant/solar-combo-card): FV, casa, carica e scarica della batteria,
-# rete (ingresso del R4850G2 + ingresso AC dell'inverter). Si calcolano in HA dalle potenze perché il firmware non espone
-# contatori di energia. Solo visualizzazione: non comanda nulla (la logica di
-# carica è sull'ESP32).
+# rete (caricabatteria, stimato dalla potenza della batteria quando non ci
+# sono misure, + ingresso AC dell'inverter). Si calcolano in HA dalle potenze
+# perché il firmware non espone contatori di energia. Solo visualizzazione:
+# non comanda nulla (la logica di carica è sull'ESP32).
 #
 # La card legge i quattro utility_meter giornalieri (fv, casa, rete, batteria
 # carica): non rinominarli.
@@ -35,19 +36,51 @@ template:
         state_class: measurement
         availability: "{{ has_value('sensor.solar_combo_bms_potenza') }}"
         state: "{{ [0 - states('sensor.solar_combo_bms_potenza') | float(0), 0] | max }}"
-      # Potenza presa dalla rete: ingresso del R4850G2 + ingresso AC
-      # dell'inverter (collegato per esempio con il R4850G2 fuori uso). Una
-      # delle due può mancare: conta come 0.
+      # Potenza presa dalla rete dal caricabatteria. Il caricabatteria a
+      # contattore non ha misure: con lo switch acceso la potenza si stima
+      # come la parte della potenza di carica della batteria che non viene dal
+      # FV (BMS Potenza - (FV - casa), minimo 0) divisa per il rendimento
+      # AC->DC. Le perdite dell'inverter si trascurano, quindi è una stima
+      # approssimata. Con switch spento vale 0. Se esiste la misura del
+      # R4850G2 (firmware precedenti col CAN) si usa quella.
+      - name: "solar-combo Caricabatteria potenza dalla rete"
+        unique_id: solar_combo_caricabatteria_potenza_rete
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: >-
+          {{ has_value('sensor.solar_combo_r4850g2_input_power')
+             or (has_value('switch.solar_combo_caricabatteria')
+                 and (is_state('switch.solar_combo_caricabatteria', 'off')
+                      or (has_value('sensor.solar_combo_bms_potenza')
+                          and has_value('sensor.solar_combo_smg_ii_pv1_2_power')
+                          and has_value('sensor.solar_combo_smg_ii_output_active_power')))) }}
+        state: >-
+          {# Rendimento AC->DC del caricabatteria: si può cambiare #}
+          {% set rendimento = 0.95 %}
+          {% if has_value('sensor.solar_combo_r4850g2_input_power') %}
+            {{ [states('sensor.solar_combo_r4850g2_input_power') | float(0), 0] | max }}
+          {% elif is_state('switch.solar_combo_caricabatteria', 'on') %}
+            {% set bms = states('sensor.solar_combo_bms_potenza') | float(0) %}
+            {% set fv = states('sensor.solar_combo_smg_ii_pv1_2_power') | float(0) %}
+            {% set casa = states('sensor.solar_combo_smg_ii_output_active_power') | float(0) %}
+            {{ ([bms - (fv - casa), 0] | max / rendimento) | round(0) | int }}
+          {% else %}
+            0
+          {% endif %}
+      # Potenza presa dalla rete: caricabatteria (stimato o misurato) +
+      # ingresso AC dell'inverter (collegato per esempio con il caricabatteria
+      # spento). Una delle due può mancare: conta come 0.
       - name: "solar-combo Rete potenza totale"
         unique_id: solar_combo_rete_potenza_totale
         unit_of_measurement: "W"
         device_class: power
         state_class: measurement
         availability: >-
-          {{ has_value('sensor.solar_combo_r4850g2_input_power')
+          {{ has_value('sensor.solar_combo_caricabatteria_potenza_dalla_rete')
              or has_value('sensor.solar_combo_smg_ii_mains_power') }}
         state: >-
-          {{ [states('sensor.solar_combo_r4850g2_input_power') | float(0), 0] | max
+          {{ [states('sensor.solar_combo_caricabatteria_potenza_dalla_rete') | float(0), 0] | max
              + [states('sensor.solar_combo_smg_ii_mains_power') | float(0), 0] | max }}
 
 # Energia (kWh) dalle potenze: somma di Riemann a sinistra, adatta a valori a
@@ -93,7 +126,8 @@ sensor:
   - platform: integration
     name: "solar-combo Energia rete R4850G2"
     unique_id: solar_combo_energia_rete_r4850g2
-    source: sensor.solar_combo_r4850g2_input_power
+    # Energia del solo caricabatteria (stimata o misurata dal R4850G2).
+    source: sensor.solar_combo_caricabatteria_potenza_dalla_rete
     unit_prefix: k
     unit_time: h
     method: left

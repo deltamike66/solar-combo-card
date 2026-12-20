@@ -62,7 +62,7 @@ Sotto lo schema c'è la fascia **Oggi** con l'energia del giorno, in kWh, azzera
 
 - **Prodotta FV**: energia prodotta dalle due stringhe;
 - **In casa**: energia erogata in casa dall'uscita AC dell'inverter;
-- **Dalla rete**: energia prelevata dalla rete, dal caricabatterie e dall'ingresso AC dell'inverter;
+- **Dalla rete**: energia prelevata dalla rete, dal caricabatterie e dall'ingresso AC dell'inverter. Con il caricabatterie a contattore senza misure è una stima: BMS Potenza − (FV − casa), diviso per il rendimento 0,95;
 - **In batteria**: energia immessa in batteria, dal FV e dal caricabatterie insieme.
 
 I totali li calcola Home Assistant con il package [`packages/solar_combo_energia.yaml`](https://github.com/deltamike66/solar-combo-card/blob/main/packages/solar_combo_energia.yaml) di questo repository. Integra le potenze in kWh e ha gli `utility_meter` con ciclo giornaliero, che si azzerano a mezzanotte. Senza il package i riquadri non compaiono; `show_daily: false` nasconde la fascia.
@@ -457,7 +457,7 @@ template:
 La fascia legge quattro sensori di **energia del giorno in kWh, che si azzerano a mezzanotte**: `energy_pv`, `energy_load`, `energy_grid`, `energy_battery_in`. Ogni riquadro compare solo se la sua entità esiste.
 
 - Se la tua integrazione ha già contatori giornalieri (molti inverter danno «produzione di oggi», «consumo di oggi»...), indicali direttamente sotto `entities`, controllando che siano in kWh.
-- Altrimenti prendi come modello il package [`packages/solar_combo_energia.yaml`](https://github.com/deltamike66/solar-combo-card/blob/main/packages/solar_combo_energia.yaml) di questo repository: un sensore `integration` trasforma la potenza (W) in energia (kWh), un `utility_meter` con `cycle: daily` la azzera ogni giorno. Basta sostituire le entità `sensor.solar_combo_...` con le tue e cambiare nomi e `unique_id`.
+- Altrimenti prendi come modello il package [`packages/solar_combo_energia.yaml`](https://github.com/deltamike66/solar-combo-card/blob/main/packages/solar_combo_energia.yaml) di questo repository: un sensore `integration` trasforma la potenza (W) in energia (kWh), un `utility_meter` con `cycle: daily` la azzera ogni giorno. Basta sostituire le entità `sensor.solar_combo_...` con le tue e cambiare nomi e `unique_id`. Nel package «Dalla rete» con il caricabatterie a contattore senza misure è una stima (BMS Potenza − (FV − casa), diviso per il rendimento 0,95).
 
 ```yaml
 sensor:
