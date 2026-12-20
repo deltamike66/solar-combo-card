@@ -5,15 +5,18 @@ Card Lovelace per Home Assistant con il flusso di energia dell'impianto **solar-
 - 2 stringhe fotovoltaiche (PV1, PV2) dell'inverter;
 - inverter Easun SMG II, sempre in off-grid;
 - batteria con JK-BMS;
-- caricabatterie Huawei R4850G2;
+- caricabatterie acceso e spento da un relè (per default lo switch *Caricabatteria* del firmware solar-combo, ma va bene qualsiasi relè o presa smart);
 - casa, cioè l'uscita AC dell'inverter;
-- rete del gestore, che di norma entra solo nel R4850G2. Se è collegata anche all'ingresso AC dell'inverter, per esempio con il R4850G2 fuori uso, compare una seconda linea dal traliccio all'inverter.
+- rete del gestore, che di norma entra solo nel caricabatterie, attraverso il relè. Se è collegata anche all'ingresso AC dell'inverter compare una seconda linea dal traliccio all'inverter;
+- il pannello **Gestione automatica carica** del firmware solar-combo, che compare solo se esiste l'entità `charge_auto`.
 
-![Anteprima](img/anteprima.png)
+![Anteprima](img/anteprima-generic.png)
+
+`custom:solar-combo-generic-card` è il vecchio nome di questa card (era la variante col relè): è ancora accettato, ma non compare più nel selettore.
 
 > **Firmware.** Le card sono nate per *solar-combo*, un firmware ESPHome per questo impianto che **non è pubblico**; nel README ne compare anche una variante, *solar-offgrid-c3*, anch'essa non pubblica. Da quei firmware vengono soltanto gli entity_id predefiniti (`sensor.solar_combo_...`). Con qualsiasi altra integrazione basta indicare le proprie entità: vedi [Usare le card senza il firmware solar-combo](#usare-le-card-senza-il-firmware-solar-combo).
 
-Nello stesso file ci sono anche la **[Solar Combo BMS Card](#solar-combo-bms-card)**, la card del pacco batterie con il JK-BMS, la **[Solar Combo Generic Card](#solar-combo-generic-card)**, lo stesso schema con un caricabatterie generico acceso da un relè al posto del R4850G2, e la **[Solar Combo R4850 Card](#solar-combo-r4850-card)**, il caricabatterie R4850G2 visto da vicino (ventola, aria, rendimento).
+Nello stesso file ci sono anche la **[Solar Combo BMS Card](#solar-combo-bms-card)**, la card del pacco batterie con il JK-BMS.
 
 Le novità di ogni versione, e perché conviene aggiornare, sono in [CHANGELOG.md](CHANGELOG.md).
 
@@ -21,12 +24,12 @@ Ogni elemento è un'illustrazione SVG disegnata nella card, senza file esterni. 
 
 - il sole sul pannello quando la stringa produce;
 - le finestre accese quando la casa consuma;
-- dietro la casa, un sole quando la casa va a solare (le stringhe producono) e una batteria quando va a batteria (la batteria dà energia all'inverter); compaiono tutti e due quando il fotovoltaico copre solo una parte del consumo. Se la casa va a batteria mentre il R4850G2 carica dalla rete, accanto alla batteria compare anche un traliccio: l'energia arriva dalla rete attraverso il bus della batteria;
+- dietro la casa, un sole quando la casa va a solare (le stringhe producono) e una batteria quando va a batteria (la batteria dà energia all'inverter); compaiono tutti e due quando il fotovoltaico copre solo una parte del consumo. Se la casa va a batteria mentre il caricabatterie carica dalla rete, accanto alla batteria compare anche un traliccio: l'energia arriva dalla rete attraverso il bus della batteria;
 - il riempimento della batteria in base al SOC (rosso sotto il 20%, arancio sotto il 40%), con il fulmine quando è in carica;
-- il LED verde, con un alone che pulsa, quando il R4850G2 è acceso;
-- sotto il R4850G2, la corrente d'aria della ventola: entra a sinistra, fredda (azzurra), ed esce a destra, calda (arancio), con accanto la temperatura dell'aria in ingresso e quella in uscita. Quando il R4850G2 è acceso l'aria si muove, in standby resta ferma e sbiadita;
+- il **relè** disegnato come contatto sulla linea tra la rete e il caricabatterie: chiuso (azzurro, ON) quando il caricabatterie è acceso, aperto (grigio, OFF) quando è spento. Toccando il relè si apre la sua finestra, da cui lo puoi accendere e spegnere;
+- il LED verde del caricabatterie, con un alone che pulsa, quando è acceso;
 - la scintilla sul traliccio quando la rete fornisce energia;
-- la linea traliccio → inverter, con la scritta «dalla rete …», solo quando all'ingresso AC dell'inverter ci sono almeno 100 V o arriva potenza. Allora sotto il traliccio c'è il totale preso dalla rete (R4850G2 + inverter) e, se la casa assorbe dalla rete attraverso l'inverter, dietro la casa compare il traliccio;
+- la linea traliccio → inverter, con la scritta «dalla rete …», solo quando all'ingresso AC dell'inverter ci sono almeno 100 V o arriva potenza. Allora sotto il traliccio c'è il totale preso dalla rete (caricabatterie + inverter) e, se la casa assorbe dalla rete attraverso l'inverter, dietro la casa compare il traliccio;
 - sotto i testi dell'inverter, l'estrattore d'aria del locale con la scritta «estrattore ON/OFF»: le pale girano in azzurro quando è acceso, da spento è grigio e fermo. Compare solo se configuri la chiave `exhaust_fan` (vedi sotto), perché l'estrattore non è un'entità del firmware. Toccando il ventilatore si apre la sua finestra (da lì si accende e si spegne), toccando la scritta la finestra dei dettagli dell'estrattore.
 
 | Flusso | Potenza mostrata |
@@ -34,10 +37,10 @@ Ogni elemento è un'illustrazione SVG disegnata nella card, senza file esterni. 
 | PV1, PV2 → totale FV | potenza di ogni stringa |
 | totale FV → inverter | somma delle due stringhe, scritta nel riquadro tra i pannelli e l'inverter |
 | inverter → casa | *SMG-II Output Active Power* |
-| inverter ↔ batteria | *BMS Potenza* − *R4850G2 Output Power*: il R4850G2 carica la batteria direttamente sul bus DC, quindi la sua potenza va tolta dal totale del BMS. Con il caricabatteria acceso e senza misure (firmware col contattore) si stima come FV − casa. Freccia ↓ verso la batteria, ↑ verso l'inverter |
-| rete → R4850G2 | *R4850G2 Input Power*; senza misure, con il caricabatteria acceso, la stessa stima di R4850G2 → batteria |
+| inverter ↔ batteria | *BMS Potenza* − potenza del caricabatterie (`charger_power`): il caricabatterie carica la batteria direttamente sul bus DC, quindi la sua potenza va tolta dal totale del BMS. Con il relè acceso e senza misure si stima come FV − casa. Freccia ↓ verso la batteria, ↑ verso l'inverter |
+| rete → caricabatterie | `grid_power`, se configurata; senza misure, con il relè acceso, la stessa stima di caricabatterie → batteria |
 | rete → inverter | *SMG-II Mains Power*, solo con l'ingresso AC dell'inverter collegato |
-| R4850G2 → batteria | *R4850G2 Output Power*; senza misure (firmware col contattore), con il caricabatteria acceso, *BMS Potenza* − (FV − casa), o la velocità minima se la stima è sotto la soglia |
+| caricabatterie → batteria | `charger_power` (o tensione × corrente), se configurata; senza misure, con il relè acceso, *BMS Potenza* − (FV − casa), o la velocità minima se la stima è sotto la soglia |
 
 I puntini si muovono nel verso del flusso, più veloci quando la potenza è più alta. Sotto la soglia (`threshold`, 10 W se non la imposti) il flusso è fermo e gli indicatori sono spenti.
 
@@ -53,14 +56,14 @@ La velocità si regola con due opzioni. Un ciclo dell'animazione dura 1,5 s / (1
 | 3000 W | 0,25 s (massimo) | 0,50 s |
 | 6000 W | 0,25 s | 0,30 s |
 
-Sul R4850G2 c'è lo stato del caricabatteria: ACCESO o SPENTO, più AUTO o MANUALE a seconda di *Gestione automatica carica* («—» se il suo stato non è disponibile).
+Sotto il titolo «Caricabatterie» c'è la riga di stato: ACCESO o SPENTO (segue il relè), più AUTO o MANUALE a seconda di *Gestione automatica carica* («—» se lo stato non è disponibile; senza l'entità `charge_auto` solo ACCESO o SPENTO). Toccando lo stato si apre il relè, toccando la modalità la gestione automatica. Potenza, tensione e corrente del caricabatterie e potenza e tensione della rete compaiono solo se configuri le loro entità.
 
 Sotto lo schema c'è la fascia **Oggi** con l'energia del giorno, in kWh, azzerata a mezzanotte:
 
 - **Prodotta FV**: energia prodotta dalle due stringhe;
 - **In casa**: energia erogata in casa dall'uscita AC dell'inverter;
-- **Dalla rete**: energia prelevata dalla rete, dal R4850G2 e dall'ingresso AC dell'inverter;
-- **In batteria**: energia immessa in batteria, dal FV e dal R4850G2 insieme.
+- **Dalla rete**: energia prelevata dalla rete, dal caricabatterie e dall'ingresso AC dell'inverter;
+- **In batteria**: energia immessa in batteria, dal FV e dal caricabatterie insieme.
 
 I totali li calcola Home Assistant con il package [`packages/solar_combo_energia.yaml`](https://github.com/deltamike66/solar-combo-card/blob/main/packages/solar_combo_energia.yaml) di questo repository. Integra le potenze in kWh e ha gli `utility_meter` con ciclo giornaliero, che si azzerano a mezzanotte. Senza il package i riquadri non compaiono; `show_daily: false` nasconde la fascia.
 
@@ -78,7 +81,7 @@ Per installarlo:
 
 Il package legge le entità del dispositivo ESPHome `solar-combo` (`sensor.solar_combo_...`). Se il tuo dispositivo ha un altro nome, o non usi quel firmware, sostituisci le entità nel file (vedi [Fascia «Oggi» senza il package](#fascia-oggi-senza-il-package)).
 
-Più in basso c'è il pannello **Gestione automatica carica**: se è attiva, lo stato e i parametri. Riporta le soglie di avvio e di stop sulla cella minima, la conferma, gli Ah minimi e quelli caricati, tensione e corrente del R4850G2 con il margine sul consumo, la corrente richiesta, le soglie di cella massima e la carica completa periodica. In fondo alla card ci sono i guasti e i warning dell'inverter (*Fault* e *Warning*, senza quelli nascosti dal firmware come «Mains not connected») e gli allarmi del BMS, se ce ne sono. Toccando un'illustrazione si apre la finestra dei dettagli della sua entità principale. Toccando un valore (potenze, tensioni, correnti, temperature, stati e le righe del pannello della carica) si apre la stessa finestra dei dettagli, sopra la plancia, con il grafico della sua entità: non si cambia pagina. Nei valori che ne combinano più di una, come «312 V · 6,9 A», ogni grandezza si tocca da sola e apre la sua entità (qui la tensione o la corrente); i separatori e le parole fisse non si toccano. Il totale FV, che è una somma, non apre nulla.
+Più in basso c'è il pannello **Gestione automatica carica**, con lo stato e i parametri: le soglie di avvio e di stop sulla cella minima, la conferma, gli Ah minimi e quelli caricati, la tensione di carica del caricabatterie e le soglie di cella massima. Compare solo se esiste l'entità `charge_auto` (con un caricabatterie qualsiasi, senza il firmware solar-combo, non si vede); `show_charge: false` lo nasconde sempre. In fondo alla card ci sono i guasti e i warning dell'inverter (*Fault* e *Warning*, senza quelli nascosti dal firmware come «Mains not connected») e gli allarmi del BMS, se ce ne sono. Toccando un'illustrazione si apre la finestra dei dettagli della sua entità principale. Toccando un valore (potenze, tensioni, correnti, temperature, stati e le righe del pannello della carica) si apre la stessa finestra dei dettagli, sopra la plancia, con il grafico della sua entità: non si cambia pagina. Nei valori che ne combinano più di una, come «312 V · 6,9 A», ogni grandezza si tocca da sola e apre la sua entità (qui la tensione o la corrente); i separatori e le parole fisse non si toccano. Il totale FV, che è una somma, non apre nulla.
 
 ## Installazione
 
@@ -120,12 +123,14 @@ title: Solar Combo          # facoltativo
 prefix: solar_combo         # facoltativo: prefisso degli entity_id
 inverter: smg_ii            # facoltativo: nome dell'inverter nelle sue entità
 show_daily: true            # facoltativo: false nasconde la fascia dell'energia del giorno
-show_charge: true           # facoltativo: false nasconde il pannello della gestione carica
+show_charge: true           # facoltativo: false nasconde sempre il pannello della gestione carica
 threshold: 10               # facoltativo: soglia in W sotto cui flussi e indicatori sono spenti
 flow_scale: 500             # facoltativo: fondo scala della velocità dei flussi, in W
 flow_max_speed: 6           # facoltativo: velocità massima dei flussi (multiplo di quella di partenza)
 entities:                   # facoltativo: sostituisce le singole entità
   load_power: sensor.solar_combo_smg_ii_output_active_power
+  charger_relay: switch.solar_combo_caricabatteria        # facoltativo: relè del caricabatterie (on = acceso)
+  grid_power: sensor.presa_caricabatterie_potenza         # facoltativo: potenza presa dalla rete (W)
   exhaust_fan: switch.locale_inverter_estrattore_d_aria   # facoltativo: estrattore d'aria del locale
 ```
 
@@ -153,25 +158,20 @@ Gli entity_id predefiniti sono quelli che Home Assistant crea per il dispositivo
 | `cell_min`, `cell_max`, `cell_delta` | `sensor.{p}_bms_cella_minima`, `_cella_massima`, `_delta_celle` |
 | `bms_alarms` | `sensor.{p}_bms_allarmi` |
 | `inverter_fault`, `inverter_warning` | `sensor.{p}_{inv}_fault`, `_warning` |
-| `charger_power`, `charger_voltage`, `charger_current` | `sensor.{p}_r4850g2_output_power`, `_output_voltage`, `_output_current` |
-| `charger_switch` | `switch.{p}_caricabatteria` (`on` = acceso) |
-| `charger_standby` | `switch.{p}_r4850g2_standby` (`on` = spento): firmware precedenti, usato solo se `charger_switch` non esiste |
-| `charge_auto` | `switch.{p}_gestione_automatica_carica` |
+| `charger_relay` | `switch.{p}_caricabatteria` (`on` = acceso): il relè del caricabatterie. Con un altro relè o una presa smart indicalo sotto `entities`; `charger_switch`, il nome delle versioni precedenti, è ancora accettato |
+| `charger_power`, `charger_voltage`, `charger_current` | nessuna (facoltative): potenza data alla batteria, tensione e corrente d'uscita del caricabatterie. Se manca la potenza ma ci sono tensione e corrente, si calcola tensione × corrente |
+| `grid_power`, `grid_voltage` | nessuna (facoltative): potenza e tensione della rete che entra nel caricabatterie, per esempio da una presa smart con misura |
+| `charge_auto` | `switch.{p}_gestione_automatica_carica` (senza questa entità il pannello della carica non compare) |
 | `charge_state` | `sensor.{p}_stato_gestione_carica` |
-| `grid_power`, `grid_voltage` | `sensor.{p}_r4850g2_input_power`, `_input_voltage` |
 | `inverter_grid_power`, `inverter_grid_voltage` | `sensor.{p}_{inv}_mains_power`, `_ac_mains_voltage` (rete all'ingresso AC dell'inverter) |
-| `charger_temp_in`, `charger_temp_out` | `sensor.{p}_r4850g2_input_temperature`, `_output_temperature` (aria in ingresso e in uscita) |
 | `charge_start`, `charge_stop` | `number.{p}_carica_avvio_sotto_cella_min`, `_carica_stop_sopra_cella_min` |
 | `charge_confirm`, `charge_min_ah` | `number.{p}_carica_conferma_avvio`, `_carica_ah_minimi` |
-| `charge_voltage`, `charge_current`, `charge_margin` | `number.{p}_carica_tensione_caricabatteria`, `_carica_corrente_r4850g2`, `_carica_margine_sul_consumo` (corrente e margine solo nei firmware con il CAN: se mancano la riga «Caricabatteria» del pannello mostra solo la tensione) |
-| `charge_voltage_r48` | `number.{p}_carica_tensione_r4850g2`: firmware precedenti, usata solo se `charge_voltage` non esiste |
-| `full_charge_days` | `number.{p}_carica_completa_ogni_giorni` |
-| `charged_ah`, `charge_current_req` | `sensor.{p}_carica_ah_caricati`, `_carica_corrente_richiesta` |
+| `charge_voltage` | `number.{p}_carica_tensione_caricabatteria` (la riga «Caricabatteria» del pannello) |
+| `charged_ah` | `sensor.{p}_carica_ah_caricati` |
 | `cell_max_charge`, `cell_max_protection` | `sensor.{p}_soglia_cella_max_carica`, `_soglia_cella_max_protezione` |
-| `days_since_full` | `sensor.{p}_giorni_dall_ultima_carica_completa` |
 | `energy_pv`, `energy_load` | `sensor.{p}_fv_giorno`, `_casa_giorno` (kWh del giorno, dal package `solar_combo_energia.yaml`) |
 | `energy_grid`, `energy_battery_in` | `sensor.{p}_rete_giorno`, `_batteria_carica_giorno` |
-| `inverter_battery_power` | nessuna: se la imposti (positiva verso la batteria) sostituisce il calcolo *BMS Potenza* − *R4850G2 Output Power* |
+| `inverter_battery_power` | nessuna: se la imposti (positiva verso la batteria) sostituisce il calcolo *BMS Potenza* − potenza del caricabatterie |
 | `exhaust_fan` | nessuna: estrattore d'aria del locale inverter, un `switch` o un `fan` di Home Assistant (acceso = stato `on`). Senza questa chiave il ventilatore non compare |
 
 Il SOC mostrato è quello del BMS, poco affidabile d'inverno: la logica di carica della centralina non lo usa.
@@ -219,90 +219,9 @@ entities:                   # facoltativo: sostituisce le singole entità
 
 Il nome dell'elemento non è `jk-bms-card`: quel nome è già usato da un'altra card del Marketplace (HACS), e le due si potrebbero installare insieme.
 
-## Solar Combo Generic Card
-
-Lo schema della Solar Combo Card senza il R4850G2 (`type: custom:solar-combo-generic-card`). Al suo posto c'è un **caricabatterie generico**, acceso e spento da un **relè**. Serve quando la batteria si carica dalla rete con un caricabatterie qualsiasi, comandato da un relè o da una presa smart.
-
-![Anteprima della Solar Combo Generic Card](img/anteprima-generic.png)
-
-- **Relè**: è disegnato come un contatto sulla linea tra la rete e il caricabatterie. Quando il relè è acceso il contatto è chiuso (azzurro, ON) e i flussi rete → caricabatterie → batteria si muovono. Quando è spento il contatto è aperto (grigio, OFF). Toccando il relè o il caricabatterie si apre la finestra del relè, da cui lo puoi accendere e spegnere.
-- **Caricabatterie**: la scritta ACCESO/SPENTO segue il relè e il LED si accende con il relè. Potenza, tensione e corrente compaiono solo se configuri le loro entità.
-- **Senza misure**: con il solo relè, quando è acceso la potenza non si scrive; la parte della batteria dovuta all'inverter si stima come FV − casa e i flussi rete → caricabatterie → batteria si muovono con la differenza *BMS Potenza* − (FV − casa), o alla velocità minima se la stima è sotto la soglia.
-- Tutto il resto è come nella Solar Combo Card: stringhe FV, inverter, batteria, casa, estrattore d'aria (`exhaust_fan`), fascia «Oggi» e allarmi. Non c'è il pannello della gestione carica e non ci sono le temperature dell'aria, che sono del R4850G2.
-
-Il relè è per default lo switch *Caricabatteria* del firmware solar-combo (`switch.{p}_caricabatteria`); con un altro relè o una presa smart indicalo sotto `entities`. Le misure del caricabatterie sono facoltative.
-
-```yaml
-type: custom:solar-combo-generic-card
-title: Solar Combo          # facoltativo
-prefix: solar_combo         # facoltativo: prefisso degli entity_id (solar_offgrid per il solar-offgrid-c3)
-entities:
-  charger_relay: switch.rele_caricabatterie           # relè del caricabatterie (switch, o light/fan/input_boolean)
-  grid_power: sensor.presa_caricabatterie_potenza     # facoltativo: potenza presa dalla rete (W)
-  grid_voltage: sensor.presa_caricabatterie_tensione  # facoltativo: tensione di rete (V)
-  charger_power: sensor.caricabatterie_potenza        # facoltativo: potenza data alla batteria (W)
-  charger_voltage: sensor.caricabatterie_tensione     # facoltativo
-  charger_current: sensor.caricabatterie_corrente     # facoltativo
-  exhaust_fan: switch.locale_inverter_estrattore_d_aria  # facoltativo
-```
-
-| Chiave | Uso |
-|---|---|
-| `charger_relay` | relè del caricabatterie: acceso = stato `on`. Predefinita `switch.{p}_caricabatteria` |
-| `charger_power` | potenza che il caricabatterie dà alla batteria. Se manca ma ci sono `charger_voltage` e `charger_current`, si calcola tensione × corrente; si toglie da *BMS Potenza* per avere il flusso inverter ↔ batteria |
-| `charger_voltage`, `charger_current` | tensione e corrente d'uscita del caricabatterie, scritte sotto la potenza |
-| `grid_power`, `grid_voltage` | potenza e tensione della rete, sotto il traliccio (per esempio da una presa smart con misura) |
-| le altre | come nella Solar Combo Card (`prefix`, `inverter`, `threshold`, `flow_scale`, `flow_max_speed`, `show_daily` e le entità di FV, inverter, batteria, casa ed energia del giorno) |
-
-## Solar Combo R4850 Card
-
-Card dedicata al caricabatterie Huawei R4850G2 (`type: custom:solar-combo-r4850-card`), nello stile scuro della BMS Card.
-
-![Anteprima della Solar Combo R4850 Card](img/anteprima-r4850.png)
-
-- **In alto**: il titolo e, a destra, lo stato con il suo LED: IN CARICA (verde: acceso e corrente d'uscita almeno `threshold`), ACCESO (azzurro: acceso senza corrente), SPENTO (grigio) o NON RISPONDE (rosso: nessun messaggio sul CAN da più di 30 s, oppure stato o tensione d'uscita mancanti, `unknown` o `unavailable`). Con il firmware senza CAN (switch `charger_switch` presente e nessuna misura) contano solo lo switch e la gestione carica: ACCESO o SPENTO, NON RISPONDE solo se lo switch non è disponibile. Accanto, AUTO o MANUALE secondo *Gestione automatica carica*.
-- **Il modulo in sezione**: la ventola a sinistra (cornice, sette pale, mozzo) e il corpo metallico con dissipatori, feritoie, trasformatore e condensatori. L'aria entra da sinistra azzurra, attraversa il corpo ed esce a destra con il colore della sua temperatura: azzurro se fredda, arancio, rosso vicino alla temperatura di riduzione (`temp_limit`) e oltre. Ai lati le temperature in ingresso e in uscita, sopra il corpo la differenza ΔT. In standby l'aria e le pale sono ferme e l'aria è quasi invisibile.
-- **La ventola**: il R4850G2 **non comunica né i giri né una percentuale** (il registro 0x0187 non è supportato da questo modello), quindi la card non inventa nessun numero e scrive solo la modalità: MASSIMA se è acceso e *Ventola al massimo* è attiva, AUTOMATICA altrimenti e in standby (attenuata), «—» se l'entità `fan_max` non c'è. Solo se indichi un tuo sensore dei giri come `fan_speed` compaiono anche «12.300 giri/min». La velocità delle pale e dell'aria è solo **indicativa**: massima ~0,5 s a giro, automatica ~1,6 s a giro, oppure segue i giri se `fan_speed` è configurata.
-- **Flusso di potenza**: rete (potenza, tensione, corrente, frequenza) → anello del rendimento → batteria (potenza, tensione, corrente). Sotto l'anello le perdite, cioè potenza in ingresso meno potenza in uscita (mai negative). Le frecce si muovono solo in carica; senza carica, o con dati mancanti, il rendimento e le perdite sono «—» e l'arco è vuoto.
-- **Barre**: *Corrente d'uscita* da 0 a `max_current`, con la tacca e il testo del limite impostato; *Aria in uscita* da 0 a 80 °C, con la tacca della temperatura di riduzione e il colore che segue la temperatura.
-- **Voci**: tensione impostata, limite di corrente, riserva (tensione e corrente di default, usate se si perde il CAN), ultimo messaggio in secondi (rosso oltre 30) e lo stato della gestione carica. Le voci con entità inesistenti vengono nascoste.
-- **Avvisi**: arancio «Corrente ridotta per temperatura» se la riduzione per temperatura è attiva; rosso se non risponde: «Nessuna risposta dal R4850G2 sul CAN», oppure «Dati del R4850G2 non disponibili» se manca anche lo stato del caricabatteria (per esempio con la centralina spenta). In quel caso i valori vecchi si attenuano e le animazioni si fermano.
-
-Ogni valore si tocca e apre la finestra dei dettagli della sua entità (nei testi composti come «229 V · 11,9 A · 50,0 Hz» ogni grandezza apre la sua). Toccando la ventola o la sua modalità si apre *Ventola al massimo* (i giri aprono `fan_speed`), toccando lo stato si apre lo switch del caricabatteria, toccando AUTO/MANUALE la gestione automatica. La card non manda nessun comando. Con `prefers-reduced-motion` le animazioni sono spente.
-
-```yaml
-type: custom:solar-combo-r4850-card
-title: R4850G2              # facoltativo: testo in alto a sinistra ("" per nasconderlo)
-prefix: solar_combo         # facoltativo: prefisso degli entity_id
-threshold: 0.5              # facoltativo: corrente in A da cui il R4850G2 è "in carica"
-max_current: 50             # facoltativo: fondo scala della barra della corrente, in A
-entities:                   # facoltativo: sostituisce le singole entità
-  fan_speed: sensor.mio_r4850g2_giri_ventola   # facoltativo: giri/min della ventola, se ne hai un sensore
-```
-
-| Chiave | Entità predefinita (`{p}` = prefisso) |
-|---|---|
-| `output_voltage`, `output_current`, `output_power` | `sensor.{p}_r4850g2_output_voltage`, `_output_current`, `_output_power` |
-| `input_voltage`, `input_current`, `input_power`, `input_frequency` | `sensor.{p}_r4850g2_input_voltage`, `_input_current`, `_input_power`, `_input_frequency` |
-| `efficiency` | `sensor.{p}_r4850g2_efficiency` (%; se manca si calcola uscita ÷ ingresso) |
-| `temp_in`, `temp_out` | `sensor.{p}_r4850g2_input_temperature`, `_output_temperature` |
-| `last_message` | `sensor.{p}_r4850g2_ultimo_messaggio` (secondi dall'ultimo messaggio CAN) |
-| `charger_switch` | `switch.{p}_caricabatteria` (`on` = acceso, `off` = spento) |
-| `standby` | `switch.{p}_r4850g2_standby` (`on` = spento): firmware precedenti, usato solo se `charger_switch` non esiste |
-| `fan_max` | `switch.{p}_r4850g2_ventola_al_massimo` |
-| `set_voltage`, `set_current` | `number.{p}_r4850g2_set_output_voltage`, `number.{p}_r4850g2_current_limit` |
-| `default_voltage`, `default_current` | `number.{p}_r4850g2_default_output_voltage`, `_default_current_limit` |
-| `charge_auto` | `switch.{p}_gestione_automatica_carica` |
-| `charge_state` | `sensor.{p}_stato_gestione_carica` |
-| `temp_reduction` | `binary_sensor.{p}_carica_riduzione_per_temperatura` (`on` = corrente ridotta) |
-| `temp_limit` | `number.{p}_carica_temperatura_riduzione` (°C, 50 se manca) |
-| `fan_speed` | nessuna: giri/min della ventola, facoltativa |
-
-Con un'altra integrazione indica sotto `entities` le tue entità: le unità sono quelle fisse delle altre card (W, V, A, °C, Hz) e `charger_switch` vale `on` quando il caricabatterie è acceso (oppure, al suo posto, `standby` che vale `on` quando è spento).
-
 ## Usare le card senza il firmware solar-combo
 
-Le quattro card leggono semplicemente degli stati di Home Assistant: non importa da quale integrazione arrivano. Non avendo il firmware solar-combo, che non è pubblico, indica tu sotto `entities` l'entity_id di ogni dato. Le chiavi che non indichi restano su quelle predefinite del firmware (`sensor.solar_combo_...`) e, se nel tuo Home Assistant non esistono, la card le tratta come mancanti.
+Le card leggono semplicemente degli stati di Home Assistant: non importa da quale integrazione arrivano. Non avendo il firmware solar-combo, che non è pubblico, indica tu sotto `entities` l'entity_id di ogni dato. Le chiavi che non indichi restano su quelle predefinite del firmware (`sensor.solar_combo_...`) e, se nel tuo Home Assistant non esistono, la card le tratta come mancanti.
 
 ### Trovare gli entity_id
 
@@ -330,13 +249,13 @@ Le quattro card leggono semplicemente degli stati di Home Assistant: non importa
 
    | Chiave | Positivo quando… |
    |---|---|
-   | `battery_power` (Solar Combo / Generic), `power` e `current` (BMS Card) | la batteria **si carica** (negativo in scarica) |
+   | `battery_power` (Solar Combo), `power` e `current` (BMS Card) | la batteria **si carica** (negativo in scarica) |
    | `inverter_battery_power` | l'energia va **dall'inverter alla batteria** |
    | `load_power`, `pv1_power`, `pv2_power`, `pv_power`, `grid_power`, `inverter_grid_power`, `charger_power` | sempre positivo nel verso normale (dalla sorgente verso il carico) |
 
    Se la tua batteria è negativa in carica, inverti il segno con un template.
 
-3. **Stati on/off.** Interruttori e sensori binari valgono `on`/`off`: vanno bene `switch`, `binary_sensor`, `input_boolean`, `light`, `fan`. Per il caricabatterie usa `charger_switch` (`on` = acceso). Attenzione alla vecchia `charger_standby`, rovesciata: **`on` vuol dire caricabatterie spento**, `off` acceso; si usa solo se `charger_switch` non esiste.
+3. **Stati on/off.** Interruttori e sensori binari valgono `on`/`off`: vanno bene `switch`, `binary_sensor`, `input_boolean`, `light`, `fan`. Per il caricabatterie usa `charger_relay` (`on` = acceso, predefinita `switch.{p}_caricabatteria`).
 4. **Testi.** `inverter_mode` e `charge_state` si mostrano così come sono, qualunque testo sia. Per `inverter_fault`, `inverter_warning`, `bms_alarms` e `alarms` un testo vuoto, `unknown` o `unavailable` vuol dire «nessun allarme»; qualsiasi altro testo viene mostrato come allarme.
 5. **Entità mancanti.** Se una chiave punta a un'entità che non esiste, al posto del valore compare «—» e il flusso relativo resta fermo; la card non dà errori. Per dire esplicitamente che un dato non c'è scrivi `null`: per esempio `inverter_grid_power: null` toglie la linea rete → inverter. Alcune parti spariscono da sole se mancano le loro entità: la fascia «Oggi», l'estrattore (`exhaust_fan`) e, nella BMS Card, capacità, MOS, bilanciamento, sonde di temperatura, media celle e le altre voci della parte bassa.
 
@@ -359,26 +278,23 @@ Per uno schema che funziona bastano le chiavi **indispensabili**; le altre aggiu
 | `inverter_mode` | sensor (testo) | — | stato dell'inverter, mostrato com'è |
 | `inverter_temp`, `room_temp` | sensor | °C | temperatura dell'inverter e del locale |
 | `inverter_fault`, `inverter_warning`, `bms_alarms` | sensor (testo) | — | in fondo alla card; vuoto = nessuno |
-| `charger_power` | sensor | W | potenza data alla batteria dal caricabatterie; se manca si calcola tensione × corrente |
-| `charger_voltage`, `charger_current` | sensor | V, A | uscita del caricabatterie |
-| `charger_switch` | switch / binary_sensor | — | `on` = acceso (LED verde, aria che si muove), `off` = spento |
-| `charger_standby` | switch / binary_sensor | — | firmware precedenti, al posto di `charger_switch`: **`on` = spento**, `off` = acceso |
-| `charger_temp_in`, `charger_temp_out` | sensor | °C | aria in ingresso e in uscita del caricabatterie |
-| `grid_power`, `grid_voltage` | sensor | W, V | rete che entra nel caricabatterie |
+| `charger_relay` | switch / light / fan / input_boolean | — | **indispensabile**: `on` = caricabatterie acceso (relè chiuso, LED verde, flussi che si muovono), `off` = spento. Predefinita `switch.{p}_caricabatteria` |
+| `charger_power` | sensor | W | facoltativa: potenza data alla batteria dal caricabatterie; se manca ma ci sono tensione e corrente, tensione × corrente; si toglie da `battery_power` per avere il flusso inverter ↔ batteria |
+| `charger_voltage`, `charger_current` | sensor | V, A | facoltative: uscita del caricabatterie, scritte sotto la potenza |
+| `grid_power`, `grid_voltage` | sensor | W, V | facoltative: rete che entra nel caricabatterie, per esempio da una presa smart con misura |
 | `inverter_grid_power`, `inverter_grid_voltage` | sensor | W, V | rete all'ingresso AC dell'inverter; `null` se non c'è |
 | `inverter_battery_power` | sensor | W | facoltativa, positiva verso la batteria: sostituisce il calcolo `battery_power` − `charger_power` |
 | `energy_pv`, `energy_load`, `energy_grid`, `energy_battery_in` | sensor | kWh | fascia «Oggi», vedi [sotto](#fascia-oggi-senza-il-package) |
 | `exhaust_fan` | switch / fan | — | estrattore del locale, facoltativo |
-| `charge_auto`, `charge_state` e le altre chiavi `charge_*`, `charged_ah`, `cell_max_*`, `days_since_full`, `full_charge_days` | — | — | logica di carica del firmware solar-combo: senza quel firmware metti `show_charge: false` |
+| `charge_auto`, `charge_state` e le altre chiavi `charge_*`, `charged_ah`, `cell_max_*` | — | — | gestione automatica della carica del firmware solar-combo: senza l'entità `charge_auto` il pannello non compare |
 
-**Come si calcola il flusso inverter ↔ batteria.** Se c'è `inverter_battery_power` si usa quella. Altrimenti è `battery_power` − `charger_power`: il caricabatterie carica la batteria direttamente sul bus DC, quindi la sua parte non passa dall'inverter. Senza caricabatterie (`charger_power` mancante) è semplicemente `battery_power`.
+**Come si calcola il flusso inverter ↔ batteria.** Se c'è `inverter_battery_power` si usa quella. Altrimenti è `battery_power` − `charger_power`: il caricabatterie carica la batteria direttamente sul bus DC, quindi la sua parte non passa dall'inverter. Con il relè acceso e senza la potenza del caricabatterie si stima come FV − casa; con il relè spento è semplicemente `battery_power`.
 
-Esempio con entità di un'altra integrazione (inverter con una sola stringa, nessun caricabatterie esterno):
+Esempio con entità di un'altra integrazione (inverter con una sola stringa, caricabatterie acceso da un relè):
 
 ```yaml
 type: custom:solar-combo-card
 title: Impianto
-show_charge: false            # niente logica di carica del firmware solar-combo
 show_daily: false             # oppure indica le quattro energy_* (vedi sotto)
 entities:
   pv1_power: sensor.inverter_pv_power
@@ -402,34 +318,16 @@ entities:
   inverter_fault: sensor.inverter_fault
   inverter_warning: sensor.inverter_warning
   bms_alarms: sensor.batteria_allarmi
-  # nessun caricabatterie: tutte le chiavi del caricabatterie a null
-  charger_power: null
-  charger_voltage: null
-  charger_current: null
-  charger_standby: null
-  charger_temp_in: null
-  charger_temp_out: null
-  grid_power: null
-  grid_voltage: null
+  # caricabatterie acceso da un relè; le misure sono facoltative
+  charger_relay: switch.rele_caricabatterie
+  grid_power: sensor.presa_caricabatterie_potenza   # W
+  grid_voltage: sensor.presa_caricabatterie_tensione   # V
   # rete collegata all'ingresso AC dell'inverter
   inverter_grid_power: sensor.inverter_grid_power
   inverter_grid_voltage: sensor.inverter_grid_voltage
 ```
 
-Senza caricabatterie esterno lo schema mostra comunque il nodo «R4850G2», con «—» e i flussi fermi. Se invece carichi la batteria dalla rete con un caricabatterie qualsiasi comandato da un relè o da una presa smart, usa la **[Solar Combo Generic Card](#solar-combo-generic-card)**.
-
-### Solar Combo Generic Card: cosa serve
-
-Le stesse chiavi della Solar Combo Card per FV, inverter, batteria, casa, rete all'ingresso dell'inverter, energia del giorno ed estrattore, più quelle del caricabatterie generico:
-
-| Chiave | Tipo di entità | Unità | Note |
-|---|---|---|---|
-| `charger_relay` | switch / light / fan / input_boolean | — | **indispensabile**: `on` = caricabatterie acceso (predefinita `switch.{p}_caricabatteria`) |
-| `charger_power` | sensor | W | potenza data alla batteria; se manca, tensione × corrente |
-| `charger_voltage`, `charger_current` | sensor | V, A | |
-| `grid_power`, `grid_voltage` | sensor | W, V | rete che entra nel caricabatterie, per esempio da una presa smart con misura |
-
-Non ci sono le chiavi `charger_standby`, `charger_temp_*`, `charge_*` e il pannello della carica. Senza nessuna misura della potenza del caricabatterie, il flusso inverter ↔ batteria si stima come FV − casa.
+Il pannello della gestione carica non compare, perché manca l'entità `charge_auto`. Senza nessuna misura del caricabatterie (solo il relè) i flussi si muovono alla velocità minima con il relè acceso e il flusso inverter ↔ batteria si stima come FV − casa.
 
 ### Solar Combo BMS Card: cosa serve per ogni chiave
 

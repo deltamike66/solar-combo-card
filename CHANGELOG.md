@@ -2,6 +2,19 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.19.0
+
+**La Solar Combo Card ora è quella con il caricabatterie generico e il relè** (la ex Generic Card), con in più il pannello «Gestione automatica carica». Il nodo R4850G2 con le misure CAN e la corrente d'aria non c'è più.
+
+- Perché aggiornare: il firmware solar-combo non comanda più il R4850G2 via CAN, quindi la vecchia card mostrava un R4850G2 senza misure; ora lo schema mostra il caricabatterie acceso da un relè sulla linea della rete (contatto aperto = spento, chiuso = acceso), con i flussi rete → caricabatterie → batteria.
+- Sotto «Caricabatterie» la riga di stato mostra stato e modalità, per esempio «ACCESO · AUTO» o «SPENTO · MANUALE»; ogni parte si tocca e apre la sua entità (lo switch del relè e *Gestione automatica carica*).
+- Il pannello «Gestione automatica carica» compare solo se esiste l'entità `charge_auto`: con un caricabatterie qualsiasi, senza il firmware solar-combo, non c'è. Righe: Stato, Avvio, Stop, Caricati, Caricabatteria (solo la tensione di carica) e Cella max; «Corrente richiesta» e «Carica completa» sono tolte. Si nasconde con `show_charge: false`.
+- **La Solar Combo R4850 Card è eliminata** (`custom:solar-combo-r4850-card`): il R4850G2 ora è acceso e spento da un contattore e non ha misure, quindi la card non avrebbe dati. Se la usi, toglila dalla dashboard, altrimenti Home Assistant mostra un errore di card sconosciuta.
+- `custom:solar-combo-generic-card` funziona ancora come alias ma non compare più nel selettore delle card: conviene passare a `custom:solar-combo-card`.
+- Chiavi tolte da `entities`: `charger_standby`, `charger_temp_in`, `charger_temp_out`, `charge_voltage_r48`, `charge_current`, `charge_margin`, `full_charge_days`, `charge_current_req`, `days_since_full`. `charger_switch` è accettata come sinonimo di `charger_relay`.
+- `charger_power`, `charger_voltage`, `charger_current`, `grid_power` e `grid_voltage` sono facoltative (nessuna entità predefinita).
+- Con i firmware precedenti col CAN (switch *R4850G2 Standby*, `on` = spento) la Solar Combo Card non rovescia più lo stato: indica come `charger_relay` un relè con `on` = acceso, oppure resta alla 0.18.1.
+
 ## 0.18.1
 
 **Con il caricabatteria acceso i flussi partono dalla rete, non dai pannelli.** Con il firmware solar-combo col contattore il R4850G2 non ha più misure: la card vedeva la potenza del caricabatterie come assente e attribuiva tutta la carica della batteria all'inverter, quindi ai pannelli.
