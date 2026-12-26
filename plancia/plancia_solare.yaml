@@ -1,0 +1,1063 @@
+# =====================================================================
+#  Plancia "Solare" per l'impianto solar-combo
+#
+#  Dove va: Impostazioni > Plance > Aggiungi plancia > Nuova plancia da zero,
+#  aprila > matita > menu (tre puntini) > Editor di configurazione testuale,
+#  cancella tutto e incolla questo file.
+#
+#  Serve prima:
+#    - Solar Combo Card 0.19.2 o successiva e ApexCharts Card (Marketplace)
+#    - packages/solar_combo_energia.yaml   (quello che hai gia')
+#    - packages/solar_combo_plancia.yaml   (nuovo)
+#
+#  Colori uguali ovunque: arancio = FV, viola = casa, blu = rete, verde = batteria
+# =====================================================================
+title: Solare
+views:
+  # ==================================================================
+  #  OGGI
+  # ==================================================================
+  - title: Oggi
+    path: oggi
+    icon: mdi:solar-power-variant
+    type: sections
+    max_columns: 3
+    badges:
+      - type: entity
+        entity: sensor.solar_combo_smg_ii_operation_mode
+        name: Inverter
+        icon: mdi:current-ac
+        show_name: true
+      - type: entity
+        entity: sensor.solar_combo_stato_gestione_carica
+        name: Carica
+        icon: mdi:battery-charging
+        show_name: true
+      - type: entity
+        entity: sensor.solar_combo_temperatura_locale_inverter
+        name: Locale
+        show_name: true
+      # Compaiono solo se c'e' un problema
+      - type: entity
+        entity: sensor.solar_combo_smg_ii_fault
+        name: Guasto inverter
+        show_name: true
+        icon: mdi:alert
+        color: red
+        visibility:
+          - condition: state
+            entity: sensor.solar_combo_smg_ii_fault
+            state_not: ["", "unknown", "unavailable"]
+      - type: entity
+        entity: sensor.solar_combo_smg_ii_warning
+        name: Avviso inverter
+        show_name: true
+        icon: mdi:alert
+        color: red
+        visibility:
+          - condition: state
+            entity: sensor.solar_combo_smg_ii_warning
+            state_not: ["", "unknown", "unavailable"]
+      - type: entity
+        entity: sensor.solar_combo_bms_allarmi
+        name: Allarme BMS
+        show_name: true
+        icon: mdi:alert
+        color: red
+        visibility:
+          - condition: state
+            entity: sensor.solar_combo_bms_allarmi
+            state_not: ["", "unknown", "unavailable"]
+      - type: entity
+        entity: binary_sensor.solar_combo_stato_connessione_esp32
+        name: Centralina non collegata
+        show_name: true
+        icon: mdi:lan-disconnect
+        color: red
+        visibility:
+          - condition: state
+            entity: binary_sensor.solar_combo_stato_connessione_esp32
+            state_not: "on"
+    sections:
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Impianto in diretta
+            icon: mdi:transit-connection-variant
+          - type: custom:solar-combo-card
+            title: Solar Combo
+            show_charge: false   # la gestione carica ha la sua vista
+            entities:
+              exhaust_fan: switch.locale_inverter_estrattore_d_aria
+            grid_options: {columns: full}
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Adesso
+            icon: mdi:flash
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_pv1_2_power
+            name: Fotovoltaico
+            icon: mdi:solar-panel
+            color: orange
+            features:
+              - type: trend-graph
+                hours_to_show: 24
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_output_active_power
+            name: Casa
+            icon: mdi:home-lightning-bolt
+            color: purple
+            features:
+              - type: trend-graph
+                hours_to_show: 24
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_bms_potenza
+            name: Batteria (+ carica)
+            icon: mdi:battery-charging
+            color: green
+            features:
+              - type: trend-graph
+                hours_to_show: 24
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_rete_potenza_totale
+            name: Rete (stima)
+            icon: mdi:transmission-tower
+            color: blue
+            features:
+              - type: trend-graph
+                hours_to_show: 24
+            grid_options: {columns: 6}
+          - type: gauge
+            entity: sensor.solar_combo_bms_state_of_charge
+            name: Carica batteria (BMS)
+            needle: true
+            min: 0
+            max: 100
+            severity: {red: 0, yellow: 20, green: 40}
+            grid_options: {columns: 6}
+          - type: gauge
+            entity: sensor.solar_combo_autosufficienza_oggi
+            name: Autosufficienza oggi
+            needle: true
+            min: 0
+            max: 100
+            severity: {red: 0, yellow: 40, green: 75}
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_autonomia_batteria
+            name: Autonomia
+            icon: mdi:battery-clock
+            color: green
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_bms_cella_minima
+            name: Cella minima
+            icon: mdi:battery-low
+            color: teal
+            grid_options: {columns: 6}
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Energia di oggi
+            icon: mdi:counter
+          - type: tile
+            entity: sensor.solar_combo_fv_giorno
+            name: Prodotta FV
+            icon: mdi:solar-power
+            color: orange
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_casa_giorno
+            name: Consumata in casa
+            icon: mdi:home
+            color: purple
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_rete_giorno
+            name: Dalla rete
+            icon: mdi:transmission-tower-import
+            color: blue
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_batteria_carica_giorno
+            name: In batteria
+            icon: mdi:battery-plus
+            color: green
+            grid_options: {columns: 6}
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 7}
+            header:
+              show: true
+              title: Potenze di oggi (W)
+            graph_span: 24h
+            span: {start: day}
+            now: {show: true, label: Ora}
+            all_series_config:
+              type: line
+              stroke_width: 2
+              extend_to: now
+              float_precision: 0
+              group_by: {func: avg, duration: 10min}
+              show: {legend_value: false}
+            yaxis:
+              - decimals: 0
+                apex_config: {forceNiceScale: true}
+            series:
+              - entity: sensor.solar_combo_smg_ii_pv1_2_power
+                name: FV
+                color: "#f5a623"
+                type: area
+                opacity: 0.25
+              - entity: sensor.solar_combo_smg_ii_output_active_power
+                name: Casa
+                color: "#8e5bd0"
+              - entity: sensor.solar_combo_bms_potenza
+                name: Batteria
+                color: "#27ae60"
+              - entity: sensor.solar_combo_rete_potenza_totale
+                name: Rete
+                color: "#2f80ed"
+
+  # ==================================================================
+  #  ENERGIA
+  # ==================================================================
+  - title: Energia
+    path: energia
+    icon: mdi:chart-bar
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Giorno per giorno
+            icon: mdi:calendar-today
+          - type: statistics-graph
+            title: Ultimi 30 giorni (kWh)
+            chart_type: bar
+            period: day
+            days_to_show: 30
+            stat_types: [change]
+            min_y_axis: 0
+            grid_options: {columns: full}
+            entities:
+              - entity: sensor.solar_combo_energia_fv
+                name: Prodotta FV
+                color: "#f5a623"
+              - entity: sensor.solar_combo_energia_rete
+                name: Prelevata dalla rete
+                color: "#2f80ed"
+          - type: statistics-graph
+            title: "Casa: consumo giornaliero (kWh)"
+            chart_type: bar
+            period: day
+            days_to_show: 30
+            stat_types: [change]
+            min_y_axis: 0
+            grid_options: {columns: full}
+            entities:
+              - entity: sensor.solar_combo_energia_casa
+                name: Consumata in casa
+                color: "#8e5bd0"
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Mese per mese
+            icon: mdi:calendar-month
+          - type: statistics-graph
+            title: Ultimi 12 mesi (kWh)
+            chart_type: bar
+            period: month
+            days_to_show: 334
+            stat_types: [change]
+            min_y_axis: 0
+            grid_options: {columns: full}
+            entities:
+              - entity: sensor.solar_combo_energia_fv
+                name: Prodotta FV
+                color: "#f5a623"
+              - entity: sensor.solar_combo_energia_rete
+                name: Prelevata dalla rete
+                color: "#2f80ed"
+          - type: statistics-graph
+            title: "Batteria: caricata e scaricata (kWh)"
+            chart_type: bar
+            period: month
+            days_to_show: 334
+            stat_types: [change]
+            min_y_axis: 0
+            grid_options: {columns: full}
+            entities:
+              - entity: sensor.solar_combo_energia_batteria_carica
+                name: Caricata
+                color: "#27ae60"
+              - entity: sensor.solar_combo_energia_batteria_scarica
+                name: Scaricata
+                color: "#e67e22"
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Bimestri
+            icon: mdi:calendar-range
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 7}
+            header:
+              show: true
+              title: Energia bimestrale (kWh)
+              show_states: false
+            graph_span: 1y
+            span:
+              end: month
+              # Nei mesi dispari sposta la fine al mese dopo: i bimestri restano allineati
+              offset: "[[[ return new Date().getMonth() % 2 === 0 ? '+1month' : undefined; ]]]"
+            all_series_config:
+              type: column
+              float_precision: 0
+              statistics:
+                type: change
+                period: month
+                align: middle
+              group_by:
+                func: sum
+                duration: 2month
+                fill: zero
+                align: middle
+              show:
+                datalabels: true
+                legend_value: false
+            series:
+              - entity: sensor.solar_combo_energia_fv
+                name: Prodotta FV
+                color: "#f5a623"
+              - entity: sensor.solar_combo_energia_rete
+                name: Prelevata dalla rete
+                color: "#2f80ed"
+            yaxis:
+              - min: 0
+                max: "[[[ return value * 1.15; ]]]"
+                decimals: 0
+            apex_config:
+              plotOptions:
+                bar:
+                  columnWidth: 90%
+                  dataLabels:
+                    position: top
+              dataLabels:
+                offsetY: -20
+                background:
+                  enabled: false
+                style:
+                  fontSize: 13px
+                  colors:
+                    - var(--primary-text-color)
+              grid:
+                padding:
+                  bottom: 20
+              legend:
+                show: true
+                position: top
+                fontSize: 14px
+              xaxis:
+                type: numeric
+                tickAmount: 12
+                labels:
+                  rotate: 0
+                  hideOverlappingLabels: false
+                  style:
+                    fontSize: 13px
+                  # 12 tacche, una al mese: scrive il nome solo su quella al centro del bimestre
+                  formatter: |
+                    EVAL:function(value) {
+                      const nomi = ['Gen-Feb', 'Mar-Apr', 'Mag-Giu', 'Lug-Ago', 'Set-Ott', 'Nov-Dic'];
+                      const d = new Date(Number(value) + 10 * 86400000);
+                      if (d.getMonth() % 2 === 0) return '';
+                      const n = nomi[(d.getMonth() - 1) / 2].split('-');
+                      return [n[0], n[1], String(d.getFullYear())];
+                    }
+              tooltip:
+                x:
+                  formatter: |
+                    EVAL:function(value) {
+                      const nomi = ['Gen-Feb', 'Mar-Apr', 'Mag-Giu', 'Lug-Ago', 'Set-Ott', 'Nov-Dic'];
+                      const d = new Date(Number(value) + 10 * 86400000);
+                      return nomi[Math.floor(d.getMonth() / 2)] + ' ' + d.getFullYear();
+                    }
+          - type: heading
+            heading: Totali
+            icon: mdi:sigma
+            heading_style: subtitle
+          - type: statistic
+            name: "FV questo mese"
+            entity: sensor.solar_combo_energia_fv
+            stat_type: change
+            period: {calendar: {period: month}}
+            grid_options: {columns: 6}
+          - type: statistic
+            name: "Rete questo mese"
+            entity: sensor.solar_combo_energia_rete
+            stat_type: change
+            period: {calendar: {period: month}}
+            grid_options: {columns: 6}
+          - type: statistic
+            name: "FV mese scorso"
+            entity: sensor.solar_combo_energia_fv
+            stat_type: change
+            period: {calendar: {period: month, offset: -1}}
+            grid_options: {columns: 6}
+          - type: statistic
+            name: "Rete mese scorso"
+            entity: sensor.solar_combo_energia_rete
+            stat_type: change
+            period: {calendar: {period: month, offset: -1}}
+            grid_options: {columns: 6}
+          - type: statistic
+            name: "FV quest'anno"
+            entity: sensor.solar_combo_energia_fv
+            stat_type: change
+            period: {calendar: {period: year}}
+            grid_options: {columns: 6}
+          - type: statistic
+            name: "Rete quest'anno"
+            entity: sensor.solar_combo_energia_rete
+            stat_type: change
+            period: {calendar: {period: year}}
+            grid_options: {columns: 6}
+
+  # ==================================================================
+  #  BOLLETTA
+  # ==================================================================
+  - title: Bolletta
+    path: bolletta
+    icon: mdi:receipt-text
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Bimestre in corso
+            icon: mdi:receipt-text-clock
+          - type: tile
+            entity: sensor.solar_combo_rete_bimestre
+            name: Dalla rete
+            icon: mdi:transmission-tower-import
+            color: blue
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_fv_bimestre
+            name: Prodotta FV
+            icon: mdi:solar-power
+            color: orange
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_casa_bimestre
+            name: Consumata in casa
+            icon: mdi:home
+            color: purple
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_autosufficienza_bimestre
+            name: Autosufficienza
+            icon: mdi:leaf
+            color: green
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_costo_rete_bimestre
+            name: Costo stimato
+            icon: mdi:cash-minus
+            color: red
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_risparmio_bimestre
+            name: Risparmio FV
+            icon: mdi:piggy-bank
+            color: green
+            grid_options: {columns: 6}
+          - type: entities
+            grid_options: {columns: full}
+            entities:
+              - entity: input_number.solar_combo_prezzo_kwh
+                name: Prezzo
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Periodo della bolletta
+            icon: mdi:calendar-search
+          - type: markdown
+            grid_options: {columns: full}
+            content: >-
+              Tocca il **calendario** e metti le date di lettura scritte in
+              bolletta: il numero dopo **Σ** è il totale in kWh prelevato.
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 8}
+            header:
+              show: true
+              title: Prelevata dalla rete (kWh)
+              show_states: true
+              colorize_states: true
+            graph_span: 2month
+            span: {end: month}
+            range_selector:
+              navigation: true
+              default: this_month
+              presets:
+                - this_month
+                - last_month
+                - this_year
+                # Sempre barre giornaliere: con quelle mensili le date a meta' mese
+                # conterebbero il mese intero
+                - name: calendar
+                  sampling: false
+                  config:
+                    all_series_config:
+                      statistics: {type: change, period: day}
+            series:
+              - entity: sensor.solar_combo_energia_rete
+                name: Ultima barra (Σ = totale del periodo)
+                color: "#2f80ed"
+                type: column
+                float_precision: 1
+                statistics: {type: change, period: day}
+                show:
+                  legend_value: false
+                  header_stats: [sum]
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Verifica col contatore Enel
+            icon: mdi:scale-balance
+          - type: markdown
+            grid_options: {columns: full}
+            content: >-
+              1. Scrivi la lettura attuale (A1+A2+A3 se è a fasce) e premi **Avvia confronto**.
+
+              2. Dopo almeno 50 kWh scrivi la nuova lettura: compaiono lo
+              scarto e il rendimento da mettere nel package energia.
+          - type: entities
+            grid_options: {columns: full}
+            entities:
+              - entity: input_number.solar_combo_contatore_lettura
+                name: Lettura attuale
+              - entity: input_number.solar_combo_contatore_inizio
+                name: Lettura di partenza
+          - type: button
+            name: Avvia confronto
+            icon: mdi:flag-checkered
+            tap_action:
+              action: perform-action
+              perform_action: script.solar_combo_contatore_avvia_confronto
+              confirmation:
+                text: Riparto da questa lettura? Il confronto precedente si azzera.
+            grid_options: {columns: full, rows: 2}
+          - type: tile
+            entity: sensor.solar_combo_confronto_kwh_contatore
+            name: kWh contatore
+            icon: mdi:counter
+            color: blue
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_confronto_kwh_ha
+            name: kWh HA
+            icon: mdi:home-assistant
+            color: blue
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_scarto_stima_rete
+            name: Scarto della stima
+            icon: mdi:plus-minus-variant
+            color: amber
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_rendimento_suggerito
+            name: Rendimento
+            icon: mdi:tune-variant
+            color: amber
+            grid_options: {columns: 6}
+
+  # ==================================================================
+  #  BATTERIA
+  # ==================================================================
+  - title: Batteria
+    path: batteria
+    icon: mdi:battery-high
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Pacco
+            icon: mdi:car-battery
+          - type: custom:solar-combo-bms-card
+            title: JK-BMS
+            grid_options: {columns: full}
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Celle
+            icon: mdi:battery-sync
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 7}
+            header:
+              show: true
+              title: Cella minima e massima (V)
+              show_states: true
+              colorize_states: true
+            graph_span: 48h
+            all_series_config:
+              type: line
+              stroke_width: 2
+              float_precision: 3
+              group_by: {func: avg, duration: 10min}
+            yaxis:
+              - decimals: 2
+            series:
+              - entity: sensor.solar_combo_bms_cella_massima
+                name: Massima
+                color: "#e74c3c"
+                show:
+                  in_header: raw
+                  legend_value: false
+              - entity: sensor.solar_combo_bms_cella_minima
+                name: Minima
+                color: "#2f80ed"
+                show:
+                  in_header: raw
+                  legend_value: false
+              - entity: number.solar_combo_carica_avvio_sotto_cella_min
+                name: Avvio carica
+                color: "#7f8c8d"
+                stroke_width: 1
+                stroke_dash: 4
+                show: {in_header: false, legend_value: false}
+              - entity: number.solar_combo_carica_stop_sopra_cella_min
+                name: Stop carica
+                color: "#95a5a6"
+                stroke_width: 1
+                stroke_dash: 4
+                show: {in_header: false, legend_value: false}
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 5}
+            header:
+              show: true
+              title: Squilibrio fra le celle (mV)
+              show_states: true
+              colorize_states: true
+            graph_span: 7d
+            yaxis:
+              - decimals: 0
+                apex_config: {forceNiceScale: true}
+            series:
+              - entity: sensor.solar_combo_bms_delta_celle
+                name: Delta celle
+                color: "#e67e22"
+                type: area
+                opacity: 0.25
+                stroke_width: 2
+                float_precision: 0
+                group_by: {func: max, duration: 1h}
+                show:
+                  in_header: raw
+                  legend_value: false
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Potenza, temperature e salute
+            icon: mdi:heart-pulse
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 5}
+            header:
+              show: true
+              title: "Batteria: + carica, − scarica (W)"
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            yaxis:
+              - decimals: 0
+                apex_config: {forceNiceScale: true}
+            series:
+              - entity: sensor.solar_combo_bms_potenza
+                name: Potenza
+                color: "#27ae60"
+                type: area
+                opacity: 0.25
+                stroke_width: 2
+                float_precision: 0
+                group_by: {func: avg, duration: 5min}
+                show:
+                  in_header: raw
+                  legend_value: false
+          - type: history-graph
+            title: Temperature batteria
+            hours_to_show: 24
+            grid_options: {columns: full}
+            entities:
+              - {entity: sensor.solar_combo_bms_temperatura_mos, name: MOS}
+              - {entity: sensor.solar_combo_bms_temperatura_1, name: Sonda 1}
+              - {entity: sensor.solar_combo_bms_temperatura_2, name: Sonda 2}
+              - {entity: sensor.solar_combo_bms_temperatura_3, name: Sonda 3}
+              - {entity: sensor.solar_combo_bms_temperatura_4, name: Sonda 4}
+          - type: tile
+            entity: sensor.solar_combo_bms_soh
+            name: Salute (SOH)
+            icon: mdi:heart-pulse
+            color: green
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_bms_cicli_di_carica
+            name: Cicli
+            icon: mdi:sync
+            color: teal
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_bms_capacita_totale
+            name: Capacità totale
+            icon: mdi:battery
+            color: teal
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_bms_capacita_residua
+            name: Capacità residua
+            icon: mdi:battery-60
+            color: teal
+            grid_options: {columns: 6}
+
+  # ==================================================================
+  #  INVERTER
+  # ==================================================================
+  - title: Inverter
+    path: inverter
+    icon: mdi:current-ac
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Stringhe a confronto
+            icon: mdi:solar-panel-large
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 7}
+            header:
+              show: true
+              title: Potenza PV1 e PV2 (W)
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            span: {start: day}
+            all_series_config:
+              type: line
+              stroke_width: 2
+              extend_to: now
+              float_precision: 0
+              group_by: {func: avg, duration: 5min}
+            yaxis:
+              - decimals: 0
+                apex_config: {forceNiceScale: true}
+            series:
+              - entity: sensor.solar_combo_smg_ii_pv1_power
+                name: PV1
+                color: "#f5a623"
+                show:
+                  in_header: raw
+                  legend_value: false
+              - entity: sensor.solar_combo_smg_ii_pv2_power
+                name: PV2
+                color: "#16a085"
+                show:
+                  in_header: raw
+                  legend_value: false
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_pv1_voltage
+            name: PV1 tensione
+            icon: mdi:sine-wave
+            color: orange
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_pv1_current
+            name: PV1 corrente
+            icon: mdi:current-dc
+            color: orange
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_pv2_voltage
+            name: PV2 tensione
+            icon: mdi:sine-wave
+            color: teal
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_pv2_current
+            name: PV2 corrente
+            icon: mdi:current-dc
+            color: teal
+            grid_options: {columns: 6}
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Uscita verso casa
+            icon: mdi:home-lightning-bolt
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_load_percentage
+            name: Carico inverter
+            icon: mdi:gauge
+            color: purple
+            features:
+              - type: bar-gauge
+                min: 0
+                max: 100
+                severity: {green: 0, yellow: 60, red: 85}
+            grid_options: {columns: full}
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_output_active_power
+            name: Potenza attiva
+            icon: mdi:flash
+            color: purple
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_output_apparent_power
+            name: Potenza apparente
+            icon: mdi:flash-outline
+            color: purple
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_output_effective_voltage
+            name: Tensione
+            icon: mdi:sine-wave
+            color: purple
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_smg_ii_output_effective_current
+            name: Corrente
+            icon: mdi:current-ac
+            color: purple
+            grid_options: {columns: 6}
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 6}
+            header:
+              show: true
+              title: "Consumo casa: medio e picco orario (W)"
+            graph_span: 7d
+            yaxis:
+              - min: 0
+                decimals: 0
+                apex_config: {forceNiceScale: true}
+            series:
+              - entity: sensor.solar_combo_smg_ii_output_active_power
+                name: Medio
+                color: "#8e5bd0"
+                id: medio
+                type: column
+                float_precision: 0
+                group_by: {func: avg, duration: 1h}
+                show: {legend_value: false}
+              - entity: sensor.solar_combo_smg_ii_output_active_power
+                name: Picco
+                color: "#c0392b"
+                id: picco
+                type: line
+                stroke_width: 1
+                float_precision: 0
+                group_by: {func: max, duration: 1h}
+                show: {legend_value: false}
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Temperature e centralina
+            icon: mdi:thermometer
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 7}
+            header:
+              show: true
+              title: Temperature (°C)
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            all_series_config:
+              type: line
+              stroke_width: 2
+              float_precision: 0
+              group_by: {func: avg, duration: 10min}
+            yaxis:
+              - decimals: 0
+                apex_config: {forceNiceScale: true}
+            series:
+              - entity: sensor.solar_combo_smg_ii_temperature
+                name: Inverter
+                color: "#e74c3c"
+                show:
+                  in_header: raw
+                  legend_value: false
+              - entity: sensor.solar_combo_smg_ii_dcdc_temperature
+                name: DC-DC
+                color: "#e67e22"
+                show:
+                  in_header: raw
+                  legend_value: false
+              - entity: sensor.solar_combo_temperatura_locale_inverter
+                name: Locale
+                color: "#2f80ed"
+                show:
+                  in_header: raw
+                  legend_value: false
+          - type: tile
+            entity: switch.locale_inverter_estrattore_d_aria
+            name: Estrattore d'aria
+            icon: mdi:fan
+            color: blue
+            features:
+              - type: toggle
+            grid_options: {columns: full}
+          - type: tile
+            entity: binary_sensor.solar_combo_stato_connessione_esp32
+            name: Centralina
+            icon: mdi:chip
+            color: green
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_segnale_wi_fi
+            name: Segnale Wi-Fi
+            icon: mdi:wifi
+            color: blue
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_temperatura_esp32
+            name: Temp. ESP32
+            icon: mdi:thermometer
+            color: red
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_versione_esphome
+            name: ESPHome
+            icon: mdi:tag
+            color: grey
+            grid_options: {columns: 6}
+
+  # ==================================================================
+  #  CARICA
+  # ==================================================================
+  - title: Carica
+    path: carica
+    icon: mdi:battery-charging-high
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Comandi
+            icon: mdi:gesture-tap-button
+          # Il tocco chiede conferma: qui si chiude davvero il contattore
+          - type: tile
+            entity: switch.solar_combo_caricabatteria
+            name: Caricabatteria
+            icon: mdi:battery-charging-high
+            color: blue
+            tap_action: &conferma
+              action: toggle
+              confirmation:
+                text: Confermi il cambio di stato?
+            icon_tap_action: *conferma
+            grid_options: {columns: full}
+          - type: tile
+            entity: switch.solar_combo_gestione_automatica_carica
+            name: Gestione automatica
+            icon: mdi:robot
+            color: green
+            tap_action: *conferma
+            icon_tap_action: *conferma
+            grid_options: {columns: full}
+          - type: tile
+            entity: sensor.solar_combo_stato_gestione_carica
+            name: Stato
+            icon: mdi:state-machine
+            color: teal
+            grid_options: {columns: full}
+          - type: tile
+            entity: sensor.solar_combo_carica_ah_caricati
+            name: Ah caricati
+            icon: mdi:battery-plus
+            color: green
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.solar_combo_caricabatteria_potenza_dalla_rete
+            name: Dalla rete (stima)
+            icon: mdi:transmission-tower
+            color: blue
+            grid_options: {columns: 6}
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Storico cariche
+            icon: mdi:history
+          - type: custom:apexcharts-card
+            grid_options: {columns: full, rows: 4}
+            chart_type: timeline
+            graph_span: 7d
+            header:
+              show: true
+              title: Caricabatteria acceso (7 giorni)
+              show_states: false
+            series:
+              - entity: switch.solar_combo_caricabatteria
+                name: Carica
+                state_map:
+                  "on": {color: "#2f80ed", label: Acceso}
+                  "off": {color: "rgba(127,140,141,0.25)", label: Spento}
+          - type: statistics-graph
+            title: Energia dalla rete per giorno (kWh)
+            chart_type: bar
+            period: day
+            days_to_show: 30
+            stat_types: [change]
+            min_y_axis: 0
+            grid_options: {columns: full}
+            entities:
+              - entity: sensor.solar_combo_energia_rete
+                name: Prelevata dalla rete
+                color: "#2f80ed"
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Soglie
+            icon: mdi:tune
+          - type: entities
+            grid_options: {columns: full}
+            entities:
+              - entity: number.solar_combo_carica_avvio_sotto_cella_min
+                name: Avvio sotto cella min
+              - entity: number.solar_combo_carica_conferma_avvio
+                name: Conferma avvio
+              - entity: number.solar_combo_carica_stop_sopra_cella_min
+                name: Stop sopra cella min
+              - entity: number.solar_combo_carica_ah_minimi
+                name: Ah minimi
+              - entity: number.solar_combo_carica_tensione_caricabatteria
+                name: Tensione caricabatteria
+              - type: section
+                label: Calcolate dalla centralina
+              - entity: sensor.solar_combo_soglia_cella_max_carica
+                name: Cella max · fine carica
+              - entity: sensor.solar_combo_soglia_cella_max_protezione
+                name: Cella max · protezione

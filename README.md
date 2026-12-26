@@ -18,6 +18,8 @@ Card Lovelace per Home Assistant con il flusso di energia dell'impianto **solar-
 
 Nello stesso file ci sono anche la **[Solar Combo BMS Card](#solar-combo-bms-card)**, la card del pacco batterie con il JK-BMS.
 
+C'è anche una **[plancia completa già pronta](#plancia-solare)**, con grafici giornalieri, mensili e bimestrali, bolletta, batteria e inverter.
+
 Le novità di ogni versione, e perché conviene aggiornare, sono in [CHANGELOG.md](CHANGELOG.md).
 
 Ogni elemento è un'illustrazione SVG disegnata nella card, senza file esterni. Alcuni dettagli seguono lo stato:
@@ -219,6 +221,68 @@ entities:                   # facoltativo: sostituisce le singole entità
 | `cell_1` … `cell_32` | `sensor.{p}_bms_cella_1` … `_cella_32` (fino al numero di celle) |
 
 Il nome dell'elemento non è `jk-bms-card`: quel nome è già usato da un'altra card del Marketplace (HACS), e le due si potrebbero installare insieme.
+
+## Plancia «Solare»
+
+Una plancia completa già pronta, costruita attorno alle due card di questo repository, per le entità del firmware solar-combo.
+
+![Anteprima della plancia Solare, con dati finti](img/anteprima-plancia.png)
+
+| Vista | Contenuto |
+|---|---|
+| **Oggi** | Solar Combo Card, potenze del momento, autosufficienza, autonomia della batteria, kWh e grafico del giorno. Guasti e allarmi compaiono in alto solo quando ci sono |
+| **Energia** | barre giornaliere (30 giorni), mensili (12 mesi) e bimestrali (6 bimestri) di energia prodotta e prelevata dalla rete, più i totali |
+| **Bolletta** | bimestre in corso, costo e risparmio, prelievo fra due date a scelta, confronto con le letture del contatore |
+| **Batteria** | Solar Combo BMS Card, cella minima e massima con le soglie di carica, squilibrio, temperature, SOH e cicli |
+| **Inverter** | le due stringhe a confronto, carico, consumo medio e di picco, temperature, estrattore, centralina |
+| **Carica** | caricabatteria e gestione automatica (con richiesta di conferma), storico delle accensioni, soglie |
+
+Gli interruttori del BMS e la priorità d'uscita dell'inverter non ci sono, di proposito: un tocco sbagliato può togliere corrente alla casa.
+
+### Cosa serve
+
+| File o card | Dove si trova | Dove va |
+|---|---|---|
+| Solar Combo Card 0.19.2 o successiva | Marketplace (HACS) | risorsa aggiunta dal Marketplace |
+| [ApexCharts Card](https://github.com/RomRider/apexcharts-card) (provata la 3.2.0) | Marketplace (HACS) | risorsa aggiunta dal Marketplace |
+| [`solar_combo_energia.yaml`](packages/solar_combo_energia.yaml) | cartella `packages` | `/config/packages/` |
+| [`solar_combo_plancia.yaml`](packages/solar_combo_plancia.yaml) | cartella `packages` | `/config/packages/` |
+| [`plancia_solare.yaml`](plancia/plancia_solare.yaml) | cartella `plancia` | si incolla nell'editor della plancia |
+
+Provata con Home Assistant 2026.12.3 e dati simulati.
+
+### Installazione della plancia
+
+1. Installa o aggiorna le due card dal **Marketplace**, poi ricarica la pagina del browser.
+2. Copia i due package in `/config/packages/`. Se non c'è già, aggiungi in `configuration.yaml`:
+
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+
+3. In **Strumenti per sviluppatori** verifica la configurazione, poi **riavvia** Home Assistant: ricaricare i template non basta.
+4. **Impostazioni → Plance → Aggiungi plancia → Nuova plancia da zero**, con il nome che vuoi (per esempio «Solare»).
+5. Apri la plancia → matita → **⋮** → **Editor di configurazione testuale**, cancella tutto, incolla il contenuto di `plancia_solare.yaml` e salva.
+6. Nella vista **Bolletta** scrivi il prezzo al kWh, IVA inclusa e senza quote fisse. Finché è 0, costo e risparmio non sono disponibili.
+
+I nomi dei menu possono cambiare un po' da una versione all'altra di Home Assistant.
+
+### Da sapere
+
+- **Entità da adattare.** `switch.locale_inverter_estrattore_d_aria` non viene dal firmware: sostituiscilo con il tuo estrattore oppure togli le due voci (chiave `exhaust_fan` nella vista Oggi e riquadro nella vista Inverter). Senza il firmware solar-combo vanno sostituite tutte le entità `solar_combo_...`, nella plancia e nei package.
+- **Storico.** I grafici a barre usano le statistiche a lungo termine di Home Assistant, quindi mostrano anche il passato. I riquadri «Bimestre in corso» contano invece da quando installi il package e si azzerano il 1° di gennaio, marzo, maggio, luglio, settembre e novembre.
+- **Il prelievo dalla rete è una stima** se il caricabatterie non ha misure: da solo non basta a contestare una bolletta.
+
+### Verifica con il contatore
+
+Vale se sotto il contatore del gestore c'è solo l'impianto (caricabatterie ed eventuale ingresso AC dell'inverter): altri carichi non vengono contati.
+
+1. Nella vista **Bolletta** scrivi la lettura attuale del contatore (A1+A2+A3 se è a fasce) e premi **Avvia confronto**.
+2. Dopo almeno 50 kWh prelevati scrivi la nuova lettura. Compaiono lo scarto della stima e il rendimento suggerito; sotto i 50 kWh l'arrotondamento del display pesa troppo e i due valori restano non disponibili.
+3. Riporta il rendimento in `solar_combo_energia.yaml` (`set rendimento`) **e** in `solar_combo_plancia.yaml` (`in_uso`), ricarica i template e premi di nuovo **Avvia confronto**. La correzione vale da quel momento: lo storico non cambia.
+
+Per una bolletta usa il **calendario** della stessa vista con le date di lettura: il numero dopo **Σ** è il totale del periodo, con il primo e l'ultimo giorno compresi.
 
 ## Usare le card senza il firmware solar-combo
 
