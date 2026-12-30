@@ -2,6 +2,14 @@
 
 Per aggiornare: dal menù **Marketplace** (prima **HACS**) apri **Solar Combo Card** e premi **Aggiorna**, poi ricarica la pagina del browser. Se l'hai installata a mano, sostituisci `/config/www/solar-combo-card.js` e cambia la versione nell'URL della risorsa (per esempio `?v=0.15.0`).
 
+## 0.20.0
+
+**Sensore di fumo del locale inverter**, in grande in alto a destra.
+
+- Perché aggiornare: se hai un rilevatore di fumo nel locale lo vedi nello schema: «OK» con la spia verde a riposo, rosso lampeggiante con «FUMO!» e la riga «Allarme fumo» in fondo alla card quando rileva fumo, arancio con «non risponde» se non dà notizie (per esempio batteria scarica o fuori rete).
+- Si attiva indicando il suo `binary_sensor` con la nuova chiave `smoke_sensor` sotto `entities`; senza, la card resta com'era. Toccandolo si apre la finestra dei dettagli.
+- La card mostra soltanto lo stato: per ricevere un avviso serve un'automazione di Home Assistant.
+
 ## 0.19.2
 
 **Sotto il traliccio c'è di nuovo la potenza presa dalla rete.** `grid_power` è ora per default `sensor.{p}_caricabatteria_potenza_dalla_rete`, la stima del package `solar_combo_energia.yaml` (dalla 0.19.1): 0 W con il caricabatteria spento, in carica *BMS Potenza* − (FV − casa) diviso per il rendimento 0,95.

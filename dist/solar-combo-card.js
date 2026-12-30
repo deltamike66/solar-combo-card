@@ -1,5 +1,5 @@
-/* Solar Combo Card 0.19.2 - https://github.com/deltamike66/solar-combo-card - MIT */
-const VERSION = "0.19.2";
+/* Solar Combo Card 0.20.0 - https://github.com/deltamike66/solar-combo-card - MIT */
+const VERSION = "0.20.0";
 
 const ENTITA = {
   pv1_power: "sensor.{p}_{inv}_pv1_power",
@@ -44,6 +44,7 @@ const ENTITA = {
   cell_max_protection: "sensor.{p}_soglia_cella_max_protezione",
   inverter_battery_power: null,
   exhaust_fan: null,
+  smoke_sensor: null,
   energy_pv: "sensor.{p}_fv_giorno",
   energy_load: "sensor.{p}_casa_giorno",
   energy_grid: "sensor.{p}_rete_giorno",
@@ -87,6 +88,16 @@ const DISEGNO_ESTRATTORE = `
     <ellipse cx="0" cy="-5.2" rx="2.7" ry="4.8" transform="rotate(240)"></ellipse>
   </g>
   <circle class="mozzo" r="2"></circle>`;
+
+const FUMO = { x: 380, y: 62, scala: 2.3 };
+const DISEGNO_FUMO = `
+  <rect class="cornice" x="-12" y="-12" width="24" height="24" rx="5"></rect>
+  <g class="testa">
+    <rect class="corpo" x="-8" y="-8.5" width="16" height="2.8" rx="1"></rect>
+    <path class="corpo" d="M-6.5 -5.2h13l-2.2 4.7h-8.6z"></path>
+    <circle class="spia" cx="0" cy="-3" r="1.4"></circle>
+  </g>
+  <path class="volute" d="M-4 2c-2 2 2 4 0 7M0 2c-2 2 2 4 0 7M4 2c-2 2 2 4 0 7"></path>`;
 
 const FV_BOX = { x: 96, y: 129, w: 68, h: 22 };
 
@@ -204,6 +215,7 @@ const DETTAGLI = {
   energy_pv: "energy_pv", energy_load: "energy_load", energy_grid: "energy_grid",
   energy_battery_in: "energy_battery_in",
   estrattore: "exhaust_fan",
+  fumo: "smoke_sensor", allarme_fumo: "smoke_sensor",
   rele: "charger_relay", car_stato: "charger_relay", car: "charger_power",
 };
 
@@ -378,6 +390,12 @@ class SolarComboCard extends SccBase {
             <g class="ventola" transform="translate(${ESTRATTORE.x} ${ESTRATTORE.y})">${DISEGNO_ESTRATTORE}</g>
             <text class="sub fine" x="${ESTRATTORE.x - 16}" y="${ESTRATTORE.y + 3.5}" data-t="estrattore"></text>
           </g>
+          <!-- sensore di fumo del locale (solo con smoke_sensor configurata) -->
+          <g class="fumo">
+            <text class="tit" x="${FUMO.x}" y="24">Sensore fumo</text>
+            <g class="rilevatore" transform="translate(${FUMO.x} ${FUMO.y}) scale(${FUMO.scala})">${DISEGNO_FUMO}</g>
+            <text class="val esito" x="${FUMO.x}" y="108" data-t="fumo"></text>
+          </g>
           <!-- casa -->
           <text class="tit" x="340" y="164">Casa</text>
           <text class="val" x="340" y="244" data-t="casa"></text>
@@ -422,6 +440,7 @@ class SolarComboCard extends SccBase {
         </div>`}
         ${this._config.show_charge === false ? "" : PANNELLO_CARICA}
         <div class="piede">
+          <div class="allarme" data-t="allarme_fumo"></div>
           <div class="allarme" data-t="allarmi_inv"></div>
           <div class="allarme" data-t="allarmi"></div>
         </div>
@@ -430,6 +449,7 @@ class SolarComboCard extends SccBase {
       g.addEventListener("click", () => this._piuInfo(this._ent[CLIC[g.dataset.nodo]]));
     });
     this.shadowRoot.querySelector(".ventola").addEventListener("click", () => this._piuInfo(this._ent.exhaust_fan));
+    this.shadowRoot.querySelector(".rilevatore").addEventListener("click", () => this._piuInfo(this._ent.smoke_sensor));
     this.shadowRoot.querySelector(".rele").addEventListener("click", () => this._piuInfo(this._ent.charger_relay));
     this.shadowRoot.querySelectorAll("[data-t], [data-s]").forEach((el) => {
       const k = el.dataset.s || el.dataset.t;
@@ -604,6 +624,13 @@ class SolarComboCard extends SccBase {
     const fanOff = !!fan && fan.state === "off";
     estr.classList.toggle("acceso", fanOn);
     this._testo("estrattore", `estrattore ${fanOn ? "ON" : fanOff ? "OFF" : "—"}`);
+    const fumo = this._acceso("smoke_sensor");
+    const ril = this.shadowRoot.querySelector(".fumo");
+    ril.classList.toggle("nascosto", !this._ent.smoke_sensor);
+    ril.classList.toggle("in-allarme", fumo === true);
+    ril.classList.toggle("muto", fumo === null);
+    this._testo("fumo", fumo === null ? "non risponde" : fumo ? "FUMO!" : "OK");
+    this._testo("allarme_fumo", fumo ? "Allarme fumo: fumo rilevato nel locale inverter" : "");
     const casa = this._num("load_power");
     this._testo("casa", this._potenza(casa));
     this._testo("casa_sub", `${this._fmt(this._num("load_voltage"))} V`);
@@ -730,6 +757,24 @@ const STILE = `
   .estrattore.acceso .cornice { stroke: #29b6f6; }
   .estrattore.acceso .pale { fill: #29b6f6; animation: scc-ventola 0.9s linear infinite; }
   @keyframes scc-ventola { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .fumo .rilevatore { cursor: pointer; }
+  .fumo .cornice { fill: var(--card-background-color, #fff); stroke: #90a4ae; stroke-width: .8; }
+  .fumo .testa { transform: translateY(4.5px); }
+  .fumo.in-allarme .testa { transform: none; }
+  .fumo .corpo { fill: #90a4ae; }
+  .fumo .esito { fill: #43a047; }
+  .fumo .spia { fill: #00e676; }
+  .fumo .volute { fill: none; stroke: #ef5350; stroke-width: 1.4; stroke-linecap: round; opacity: 0; }
+  .fumo.muto .cornice { stroke: #ffa726; }
+  .fumo.muto .spia { fill: #ffa726; }
+  .fumo.muto .esito { fill: #ffa726; }
+  .fumo.in-allarme .cornice { stroke: #ef5350; stroke-width: 1.2; }
+  .fumo.in-allarme .corpo { fill: #ef5350; }
+  .fumo.in-allarme .spia { fill: #fff; }
+  .fumo.in-allarme .volute { opacity: 1; }
+  .fumo.in-allarme .rilevatore { animation: scc-fumo 0.8s ease-in-out infinite; }
+  .fumo.in-allarme .esito { fill: #ef5350; font-size: 17px; }
+  @keyframes scc-fumo { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
   .rele { cursor: pointer; }
   .rele .area { fill: transparent; }
   .rele .taglio { fill: var(--card-background-color, #fff); }

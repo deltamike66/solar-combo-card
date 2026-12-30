@@ -32,7 +32,8 @@ Ogni elemento è un'illustrazione SVG disegnata nella card, senza file esterni. 
 - il LED verde del caricabatterie, con un alone che pulsa, quando è acceso;
 - la scintilla sul traliccio quando la rete fornisce energia;
 - la linea traliccio → inverter, con la scritta «dalla rete …», solo quando all'ingresso AC dell'inverter ci sono almeno 100 V o arriva potenza. Allora sotto il traliccio c'è il totale preso dalla rete (caricabatterie + inverter) e, se la casa assorbe dalla rete attraverso l'inverter, dietro la casa compare il traliccio;
-- sotto i testi dell'inverter, l'estrattore d'aria del locale con la scritta «estrattore ON/OFF»: le pale girano in azzurro quando è acceso, da spento è grigio e fermo. Compare solo se configuri la chiave `exhaust_fan` (vedi sotto), perché l'estrattore non è un'entità del firmware. Toccando il ventilatore si apre la sua finestra (da lì si accende e si spegne), toccando la scritta la finestra dei dettagli dell'estrattore.
+- sotto i testi dell'inverter, l'estrattore d'aria del locale con la scritta «estrattore ON/OFF»: le pale girano in azzurro quando è acceso, da spento è grigio e fermo. Compare solo se configuri la chiave `exhaust_fan` (vedi sotto), perché l'estrattore non è un'entità del firmware. Toccando il ventilatore si apre la sua finestra (da lì si accende e si spegne), toccando la scritta la finestra dei dettagli dell'estrattore;
+- in alto a destra, in grande, il sensore di fumo del locale: «OK» con la spia verde a riposo; rosso lampeggiante con «FUMO!», e in fondo alla card la riga «Allarme fumo», quando rileva fumo; arancio con «non risponde» se il sensore non risponde. Compare solo se configuri la chiave `smoke_sensor`. La card mostra soltanto lo stato: per essere avvisato sul telefono serve un'automazione di Home Assistant.
 
 | Flusso | Potenza mostrata |
 |---|---|
@@ -134,6 +135,7 @@ entities:                   # facoltativo: sostituisce le singole entità
   charger_relay: switch.solar_combo_caricabatteria        # facoltativo: relè del caricabatterie (on = acceso)
   grid_power: sensor.presa_caricabatterie_potenza         # facoltativo: potenza presa dalla rete (W)
   exhaust_fan: switch.locale_inverter_estrattore_d_aria   # facoltativo: estrattore d'aria del locale
+  smoke_sensor: binary_sensor.locale_inverter_fumo        # facoltativo: sensore di fumo del locale (on = fumo)
 ```
 
 Gli entity_id predefiniti sono quelli che Home Assistant crea per il dispositivo ESPHome `solar-combo`.
@@ -176,6 +178,7 @@ Gli entity_id predefiniti sono quelli che Home Assistant crea per il dispositivo
 | `energy_grid`, `energy_battery_in` | `sensor.{p}_rete_giorno`, `_batteria_carica_giorno` |
 | `inverter_battery_power` | nessuna: se la imposti (positiva verso la batteria) sostituisce il calcolo *BMS Potenza* − potenza del caricabatterie |
 | `exhaust_fan` | nessuna: estrattore d'aria del locale inverter, un `switch` o un `fan` di Home Assistant (acceso = stato `on`). Senza questa chiave il ventilatore non compare |
+| `smoke_sensor` | nessuna: sensore di fumo del locale inverter, un `binary_sensor` di Home Assistant (`on` = fumo, `off` = niente fumo). Senza questa chiave il sensore non compare |
 
 Il SOC mostrato è quello del BMS, poco affidabile d'inverno: la logica di carica della centralina non lo usa.
 
@@ -351,6 +354,7 @@ Per uno schema che funziona bastano le chiavi **indispensabili**; le altre aggiu
 | `inverter_battery_power` | sensor | W | facoltativa, positiva verso la batteria: sostituisce il calcolo `battery_power` − `charger_power` |
 | `energy_pv`, `energy_load`, `energy_grid`, `energy_battery_in` | sensor | kWh | fascia «Oggi», vedi [sotto](#fascia-oggi-senza-il-package) |
 | `exhaust_fan` | switch / fan | — | estrattore del locale, facoltativo |
+| `smoke_sensor` | binary_sensor | — | sensore di fumo del locale, facoltativo; `on` = fumo |
 | `charge_auto`, `charge_state` e le altre chiavi `charge_*`, `charged_ah`, `cell_max_*` | — | — | gestione automatica della carica del firmware solar-combo: senza l'entità `charge_auto` il pannello non compare |
 
 **Come si calcola il flusso inverter ↔ batteria.** Se c'è `inverter_battery_power` si usa quella. Altrimenti è `battery_power` − `charger_power`: il caricabatterie carica la batteria direttamente sul bus DC, quindi la sua parte non passa dall'inverter. Con il relè acceso e senza la potenza del caricabatterie si stima come FV − casa; con il relè spento è semplicemente `battery_power`.
